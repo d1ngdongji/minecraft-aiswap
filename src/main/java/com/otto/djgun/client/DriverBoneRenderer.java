@@ -27,7 +27,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class DriverBoneRenderer {
     private static final ContextKey<BonePose> POSE = new ContextKey<>(Identifier.fromNamespaceAndPath("aiswap", "bone_pose"));
-    private static final EntitySpawnRequest PREVIEW = new EntitySpawnRequest(EntitySpawnReason.LOAD, true);
+    private static final EntitySpawnReason PREVIEW = EntitySpawnReason.LOAD;
     private static final ClassValue<List<Field>> TIMERS = new ClassValue<>() {
         @Override
         protected List<Field> computeValue(Class<?> type) {

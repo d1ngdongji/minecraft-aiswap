@@ -5,16 +5,10 @@
   "mixins": [
     "MobAiMixin", "LivingAiStepMixin", "EnderDragonAiMixin", "DriverQueryMixin", "DriverEquipment", "EntityMovementMixin", "ArrowFlightAccess",
     "DriverEntityStateMixin", "DriverLivingStateMixin", "DriverConversionMixin", "HostInteractionMixin", "HostLeashMixin", "HostAnimalMixin", "HostObjectDamageMixin",
-    "DriverSwingMixin", "DriverMeleeMixin", "DriverCastMixin", "DriverRamMixin", "DriverCubeAttackMixin",
+    "DriverMeleeMixin", "DriverCastMixin", "DriverRamMixin",
     "DriverChargeAttackMixin", "DriverSonicBoomMixin", "DriverItemBreakMixin", "DriverSnifferEffectsMixin", "DriverFlowerEffectsMixin", "DriverGuardianHurtMixin",
     "DriverFangsMixin", "DriverVexMixin", "DriverDamageSourcesMixin", "DriverServerEffectsMixin", "SynchedDataItems",
     "ChunkUpdateCleanupMixin", "DistanceDiagnosticsMixin", "LoadingTrackerDiagnosticsMixin", "ChunkCacheDiagnosticsMixin"
-  ],
-  "client": [
-    "ClientEntityTickMixin", "DriverPresentationRenderMixin", "DriverPresentationDataMixin",
-    "DriverPresentationLivingMixin", "GuardianBeamAccess", "DriverBeamRenderMixin",
-    "ModelPartChildren", "AgeableModels", "BoneSourceMixin", "BoneFeatureRenderMixin", "BoneLayerRenderMixin",
-    "ClientLevelEvents", "JukeboxSongsPlaying"
   ],
   "injectors": {
     "defaultRequire": 1

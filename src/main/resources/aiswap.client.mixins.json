@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "package": "com.otto.djgun.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "DriverPresentationRenderMixin", "DriverPresentationDataMixin",
+    "DriverPresentationLivingMixin", "GuardianBeamAccess", "DriverBeamRenderMixin",
+    "ModelPartChildren", "AgeableModels", "BoneSourceMixin", "BoneFeatureRenderMixin", "BoneLayerRenderMixin",
+    "ClientLevelEvents", "JukeboxSongsPlaying"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

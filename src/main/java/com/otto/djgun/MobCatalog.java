@@ -9,7 +9,6 @@ import java.util.WeakHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
@@ -20,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 public final class MobCatalog {
     private static final Map<ServerLevel, List<EntityType<?>>> TYPES = new WeakHashMap<>();
     private static final Map<ServerLevel, Map<EntityType<?>, List<Item>>> FOOD = new WeakHashMap<>();
-    private static final EntitySpawnRequest PROBE = new EntitySpawnRequest(EntitySpawnReason.LOAD, true);
+    private static final EntitySpawnReason PROBE = EntitySpawnReason.LOAD;
 
     private MobCatalog() {}
 

@@ -44,16 +44,21 @@ abstract class EnderDragonAiMixin {
         return borrowedAi.get() ? null : original.call(phase);
     }
 
-    @ModifyExpressionValue(method = "aiStep", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;wasHurtRecently()Z"))
-    private boolean aiswap$skipNativeContactAttacks(boolean hurtRecently, @Share("borrowedAi") LocalBooleanRef borrowedAi) {
-        return hurtRecently || borrowedAi.get();
-    }
-
     @WrapOperation(method = "aiStep", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;checkWalls(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/AABB;)Z"))
     private boolean aiswap$checkWalls(EnderDragon dragon, ServerLevel level, AABB bounds, Operation<Boolean> original,
                                     @Share("borrowedAi") LocalBooleanRef borrowedAi) {
         return !borrowedAi.get() && original.call(dragon, level, bounds);
+    }
+
+    /**
+     * Suppresses the dragon's native wing/head/neck contact damage while a borrowed AI flies the body.
+     * 26.1.2 guards that block with {@code hurtTime == 0}; making the value non-zero when borrowed AI is
+     * active skips it, which is what 26.3 did through {@code wasHurtRecently()}.
+     */
+    @ModifyExpressionValue(method = "aiStep", at = @At(value = "FIELD",
+        target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;hurtTime:I"))
+    private int aiswap$suppressNativeContactAttacks(int hurtTime, @Share("borrowedAi") LocalBooleanRef borrowedAi) {
+        return borrowedAi.get() ? Math.max(hurtTime, 1) : hurtTime;
     }
 }

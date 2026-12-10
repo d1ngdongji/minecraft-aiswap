@@ -34,6 +34,11 @@ Select a nearby mob and switch its AI profile in-game with /aiswap.
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+# Client-only presentation hooks. Kept in a separate, non-required config so a rendering hook that
+# does not resolve on this Minecraft version degrades the visuals instead of blocking game startup.
+[[mixins]]
+config="${mod_id}.client.mixins.json"
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]

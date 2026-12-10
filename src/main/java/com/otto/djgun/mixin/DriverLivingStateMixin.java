@@ -48,13 +48,14 @@ abstract class DriverLivingStateMixin {
         if (callback.getReturnValueZ() && !MobDriver.isRelayingHit(body, source)) HostEvents.hurt(body, source, damage);
     }
 
-    @Inject(method = "getLastDamageSource(I)Lnet/minecraft/world/damagesource/DamageSource;", at = @At("HEAD"), cancellable = true)
-    private void aiswap$readHostDamageSource(int timeout, CallbackInfoReturnable<DamageSource> callback) {
+    // 26.3 exposes getLastDamageSource(int timeout); 26.1.2 only has the no-argument form.
+    @Inject(method = "getLastDamageSource()Lnet/minecraft/world/damagesource/DamageSource;", at = @At("HEAD"), cancellable = true)
+    private void aiswap$readHostDamageSource(CallbackInfoReturnable<DamageSource> callback) {
         LivingEntity donor = (LivingEntity) (Object) this;
         Entity body = MobDriver.hostFor(donor);
         if (body != null) {
-            DamageSource damage = body instanceof LivingEntity host ? host.getLastDamageSource(timeout) : null;
-            callback.setReturnValue(damage != null ? damage : MobDriver.lastHostHit(donor, timeout));
+            DamageSource damage = body instanceof LivingEntity host ? host.getLastDamageSource() : null;
+            callback.setReturnValue(damage != null ? damage : MobDriver.lastHostHit(donor, 100));
         }
     }
 

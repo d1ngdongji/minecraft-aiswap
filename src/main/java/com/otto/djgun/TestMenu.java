@@ -60,13 +60,19 @@ public final class TestMenu {
                 .then(Commands.argument("page", IntegerArgumentType.integer(1))
                     .executes(ctx -> selectPage(ctx, IntegerArgumentType.getInteger(ctx, "page"))))))
             .then(Commands.literal("apply").then(changes))
-            .then(AISwapRules.command()));
+            .then(AISwapRules.command())
+            .then(SelfTestCommand.command()));
     }
 
     static boolean canTest(CommandSourceStack source) {
-        return source.getEntity() instanceof ServerPlayer player
-            && (source.getServer().isSingleplayerOwner(player.nameAndId())
-                || Commands.LEVEL_GAMEMASTERS.check(source.permissions()));
+        if (source.getEntity() instanceof ServerPlayer player) {
+            return source.getServer().isSingleplayerOwner(player.nameAndId())
+                || Commands.LEVEL_GAMEMASTERS.check(source.permissions());
+        }
+        // The 26.3 original only allowed an in-game player. A dedicated server also needs the
+        // administrative entry points (console / RCON) to run /aiswap apply; the interactive menu
+        // still requires a player, because it sends clickable chat text.
+        return Commands.LEVEL_GAMEMASTERS.check(source.permissions());
     }
 
     private static int open(ServerPlayer player) {
@@ -135,8 +141,15 @@ public final class TestMenu {
     }
 
     private static Entity resolve(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
         UUID id = UuidArgument.getUuid(ctx, "mob");
+        // Console / RCON has no body to measure range or line of sight from, so it addresses the entity
+        // by uuid alone. A player still has to be looking at a nearby, visible target.
+        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
+            Entity entity = ctx.getSource().getLevel().getEntity(id);
+            if (EntityHosts.selectable(entity)) return entity;
+            ctx.getSource().sendFailure(Component.literal("No loaded entity with that uuid."));
+            return null;
+        }
         Entity mob = player.level().getEntity(id);
         if (EntityHosts.selectable(mob)
             && player.distanceToSqr(mob) <= RANGE * RANGE && player.hasLineOfSight(mob)) return mob;
@@ -152,14 +165,14 @@ public final class TestMenu {
             return 0;
         }
         // Picking the body's own species should run its complete vanilla AI.
-        if (profile == net.minecraft.world.entity.EntityTypes.TRIDENT) {
-            mob.getPersistentData().store(Guidance.RETURN_TO, net.minecraft.core.UUIDUtil.CODEC, ctx.getSource().getPlayerOrException().getUUID());
+        if (profile == net.minecraft.world.entity.EntityType.TRIDENT) {
+            mob.getPersistentData().store(Guidance.RETURN_TO, net.minecraft.core.UUIDUtil.CODEC, com.otto.djgun.ConsoleAccess.playerId(ctx.getSource()));
         } else {
             mob.getPersistentData().remove(Guidance.RETURN_TO);
         }
         EntityHosts.apply(mob, mob.getType() == profile ? null : profile);
         RandomAI.manualOverride(mob, ctx.getSource().getServer());
-        ctx.getSource().getPlayerOrException().sendSystemMessage(details(mob).append("  当前 AI · ").append(current(mob)));
+        com.otto.djgun.ConsoleAccess.send(ctx.getSource(), details(mob).append("  当前 AI · ").append(current(mob)));
         return 1;
     }
 

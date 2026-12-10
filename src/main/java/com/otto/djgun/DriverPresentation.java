@@ -18,7 +18,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.monster.Vex;
@@ -74,7 +74,7 @@ public final class DriverPresentation {
         if (action.dancing() && !(host instanceof Allay || host instanceof Piglin || host instanceof Raider)) {
             particle = ParticleTypes.NOTE;
         } else if (!action.charging() || donor instanceof Guardian || host instanceof Ghast || host instanceof Blaze
-            || host instanceof Vex || host instanceof Creeper || host instanceof Enderman
+            || host instanceof Vex || host instanceof Creeper || host instanceof EnderMan
             || host instanceof SpellcasterIllager && action.spell() != 0
             || donor.isUsingItem() && host instanceof LivingEntity) {
             return;

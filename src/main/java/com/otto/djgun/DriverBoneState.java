@@ -12,7 +12,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -25,7 +25,7 @@ public record DriverBoneState(EntityType<?> source, int generation, long changed
     private static final StreamCodec<RegistryFriendlyByteBuf, DriverBoneState> CODEC =
         StreamCodec.of(DriverBoneState::write, DriverBoneState::read);
     public static final AttachmentType<DriverBoneState> STATE = AttachmentType.builder(
-        () -> new DriverBoneState(EntityTypes.PIG, 0, 0, List.of(), List.of())).sync(CODEC).build();
+        () -> new DriverBoneState(EntityType.PIG, 0, 0, List.of(), List.of())).sync(CODEC).build();
 
     static void sync(Entity host, Mob source, List<Cue> pending) {
         var items = ((SynchedDataItems) source.getEntityData()).aiswap$items();

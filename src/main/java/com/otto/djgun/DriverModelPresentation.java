@@ -134,7 +134,7 @@ public final class DriverModelPresentation {
             case SPEAR -> ArmPose.SPEAR;
             default -> ArmPose.ITEM;
         };
-        HumanoidArm arm = state.usedHand().asArm(entity.getMainArm());
+        HumanoidArm arm = state.usedHand() == net.minecraft.world.InteractionHand.OFF_HAND ? entity.getMainArm().getOpposite() : entity.getMainArm();
         setArmPose(model, arm, pose);
     }
 

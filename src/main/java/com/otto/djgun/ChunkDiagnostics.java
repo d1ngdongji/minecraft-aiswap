@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public final class ChunkDiagnostics {
-    private static final boolean ENABLED = Boolean.parseBoolean(System.getProperty("aiswap.chunkDiagnostics", "true"));
+    private static final boolean ENABLED = Boolean.parseBoolean(System.getProperty("aiswap.chunkDiagnostics", "false"));
     private static final int RECENT_LIMIT = 24;
     private static final int ANOMALY_LIMIT = 16;
     private static final int REQUEST_SAMPLES_PER_TICK = 4;

@@ -26,13 +26,14 @@ abstract class DriverBeamRenderMixin {
     @Unique private static final ContextKey<Float> AISWAP_TIME = new ContextKey<>(Identifier.fromNamespaceAndPath("aiswap", "beam_time"));
     @Unique private static final ContextKey<Float> AISWAP_CHARGE = new ContextKey<>(Identifier.fromNamespaceAndPath("aiswap", "beam_charge"));
 
+    // 26.1.2's shouldRender takes (Entity, Frustum, double, double, double) with no partial tick.
     @Inject(method = "shouldRender", at = @At("RETURN"), cancellable = true)
-    private void aiswap$includeBeam(Entity host, Frustum frustum, double x, double y, double z, float partial,
+    private void aiswap$includeBeam(Entity host, Frustum frustum, double x, double y, double z,
                                     CallbackInfoReturnable<Boolean> callback) {
         if (callback.getReturnValue() || !host.hasData(DriverBeam.STATE) || !host.shouldRender(x, y, z)) return;
         Entity target = host.level().getEntity(host.getData(DriverBeam.STATE).targetId());
-        if (target != null && frustum.isVisible(new AABB(host.getEyePosition(partial),
-            target.getPosition(partial).add(0, target.getBbHeight() * 0.5, 0)))) callback.setReturnValue(true);
+        if (target != null && frustum.isVisible(new AABB(host.getEyePosition(),
+            target.position().add(0, target.getBbHeight() * 0.5, 0)))) callback.setReturnValue(true);
     }
 
     @Inject(method = "extractEntity", at = @At("RETURN"))

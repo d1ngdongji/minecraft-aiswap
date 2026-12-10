@@ -24,7 +24,7 @@ import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.monster.Vex;
@@ -52,7 +52,7 @@ final class DriverVisualData {
     private static final EntityDataAccessor<Byte> VEX = accessor(Vex.class, "DATA_FLAGS_ID");
     private static final EntityDataAccessor<Byte> SPELL = accessor(SpellcasterIllager.class, "DATA_SPELL_CASTING_ID");
     private static final EntityDataAccessor<Boolean> GHAST = accessor(Ghast.class, "DATA_IS_CHARGING");
-    private static final EntityDataAccessor<Boolean> CREEPY = accessor(Enderman.class, "DATA_CREEPY");
+    private static final EntityDataAccessor<Boolean> CREEPY = accessor(EnderMan.class, "DATA_CREEPY");
     private static final EntityDataAccessor<Boolean> WITCH = accessor(Witch.class, "DATA_USING_ITEM");
     private static final EntityDataAccessor<Boolean> PILLAGER = accessor(Pillager.class, "IS_CHARGING_CROSSBOW");
     private static final EntityDataAccessor<Boolean> PIGLIN_CHARGE = accessor(Piglin.class, "DATA_IS_CHARGING_CROSSBOW");
@@ -146,7 +146,7 @@ final class DriverVisualData {
         if (host instanceof Vex) flags(data, VEX, action.charging() ? 1 : 0);
         if (host instanceof SpellcasterIllager) put(data, SPELL, action.spell());
         if (host instanceof Ghast) put(data, GHAST, action.charging());
-        if (host instanceof Enderman) put(data, CREEPY, action.charging() || donor.isAggressive());
+        if (host instanceof EnderMan) put(data, CREEPY, action.charging() || donor.isAggressive());
         if (host instanceof Witch) put(data, WITCH, action.drinking());
         if (host instanceof Pillager) put(data, PILLAGER, action.crossbow());
         if (host instanceof Piglin) {

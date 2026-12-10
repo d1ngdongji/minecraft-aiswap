@@ -11,8 +11,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 
 final class Guidance implements BehaviorDriver {
-    static final List<EntityType<?>> TYPES = List.of(EntityTypes.SHULKER_BULLET, EntityTypes.EYE_OF_ENDER,
-        EntityTypes.EXPERIENCE_ORB, EntityTypes.TRIDENT);
+    static final List<EntityType<?>> TYPES = List.of(EntityType.SHULKER_BULLET, EntityType.EYE_OF_ENDER,
+        EntityType.EXPERIENCE_ORB, EntityType.TRIDENT);
     static final String RETURN_TO = "aiswap:return_to";
     private final Entity host;
     private final EntityType<?> source;
@@ -26,18 +26,18 @@ final class Guidance implements BehaviorDriver {
         this.host = host;
         this.source = source;
         this.level = level;
-        structure = source == EntityTypes.EYE_OF_ENDER
+        structure = source == EntityType.EYE_OF_ENDER
             ? level.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, host.blockPosition(), 100, false) : null;
     }
 
     public void tick() {
         Vec3 destination;
         double speed;
-        if (source == EntityTypes.EYE_OF_ENDER) {
+        if (source == EntityType.EYE_OF_ENDER) {
             if (structure == null) return;
             destination = Vec3.atCenterOf(structure).add(0, 8, 0);
             speed = 0.35;
-        } else if (source == EntityTypes.TRIDENT) {
+        } else if (source == EntityType.TRIDENT) {
             Entity owner = host instanceof TraceableEntity traceable ? traceable.getOwner() : null;
             if (owner == null) {
                 var saved = host.getPersistentData().read(RETURN_TO, net.minecraft.core.UUIDUtil.CODEC);
@@ -48,8 +48,8 @@ final class Guidance implements BehaviorDriver {
             destination = owner.getEyePosition();
             speed = 0.45;
         } else {
-            boolean bullet = source == EntityTypes.SHULKER_BULLET;
-            double range = source == EntityTypes.EXPERIENCE_ORB ? 8 : 32;
+            boolean bullet = source == EntityType.SHULKER_BULLET;
+            double range = source == EntityType.EXPERIENCE_ORB ? 8 : 32;
             if (target == null || !target.isAlive() || target.isSpectator() || host.distanceToSqr(target) > range * range) {
                 target = bullet ? level.getEntitiesOfClass(LivingEntity.class, host.getBoundingBox().inflate(range),
                     e -> e != host && e.isAlive() && !e.isSpectator() && host.distanceToSqr(e) <= range * range)
@@ -62,7 +62,7 @@ final class Guidance implements BehaviorDriver {
         }
         Vec3 delta = destination.subtract(host.position());
         Vec3 step = delta.normalize().scale(Math.min(speed, delta.length()));
-        if (source == EntityTypes.SHULKER_BULLET && delta.lengthSqr() > 1) {
+        if (source == EntityType.SHULKER_BULLET && delta.lengthSqr() > 1) {
             if (heading == null || --nextTurn <= 0 || !level.isEmptyBlock(host.blockPosition().relative(heading))) {
                 heading = java.util.Arrays.stream(Direction.values())
                     .filter(d -> level.isEmptyBlock(host.blockPosition().relative(d)))
