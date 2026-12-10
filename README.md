@@ -4,7 +4,12 @@
 
 AISwap lets you give Minecraft entities another mob's AI, either one at a time or through world-wide randomization.
 
-**Requirements** · Minecraft Java Edition 26.3 · NeoForge 26.3.0.118 · Java 25
+| Minecraft Java Edition | NeoForge minimum | Java |
+| --- | --- | --- |
+| 26.1.2 | 26.1.2.130 | 25 |
+| 26.3 | 26.3.0.118 | 25 |
+
+Install the AISwap JAR that matches your Minecraft version.
 
 ## Choose AI for an entity
 
@@ -85,7 +90,16 @@ This rule applies to both native and borrowed mob AI and works independently of 
 
 ## Build
 
-Run `./gradlew build` with Java 25. The mod JAR is written to `build/libs/`.
+From the repository root, build with JDK 25.
+
+```bash
+(cd versions/26.1.2 && ./gradlew build)
+(cd versions/26.3 && ./gradlew build)
+```
+
+In Windows Command Prompt or PowerShell, enter the version directory and run `.\gradlew.bat build`. Each project writes `aiswap-neoforge-<minecraft>-<mod-version>.jar` to its own `build/libs/` directory. Run `./gradlew runClient` or `./gradlew runServer` from the version directory for development.
+
+Each project under `versions/` has its own Gradle wrapper, NeoForge configuration, source code, and mixins. Both builds compile the random assignment policy in `common/src/main/java` and include the translations in `common/src/main/resources`. The version projects provide registry IDs, generate seeded rolls, and handle saved data. GitHub Actions builds and uploads a separate JAR for each version.
 
 ## License
 

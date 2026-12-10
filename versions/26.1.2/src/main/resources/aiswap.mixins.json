@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "com.otto.djgun.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "MobAiMixin", "LivingAiStepMixin", "EnderDragonAiMixin", "DriverQueryMixin", "DriverEquipment", "EntityMovementMixin", "ArrowFlightAccess",
+    "DriverEntityStateMixin", "DriverLivingStateMixin", "DriverConversionMixin", "HostInteractionMixin", "HostLeashMixin", "HostAnimalMixin", "HostObjectDamageMixin",
+    "DriverMeleeMixin", "DriverCastMixin", "DriverRamMixin",
+    "DriverChargeAttackMixin", "DriverSonicBoomMixin", "DriverItemBreakMixin", "DriverSnifferEffectsMixin", "DriverFlowerEffectsMixin", "DriverGuardianHurtMixin",
+    "DriverFangsMixin", "DriverVexMixin", "DriverDamageSourcesMixin", "DriverServerEffectsMixin", "SynchedDataItems",
+    "ChunkUpdateCleanupMixin", "DistanceDiagnosticsMixin", "LoadingTrackerDiagnosticsMixin", "ChunkCacheDiagnosticsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
