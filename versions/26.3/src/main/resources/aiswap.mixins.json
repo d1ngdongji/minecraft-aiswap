@@ -8,11 +8,11 @@
     "DriverSwingMixin", "DriverMeleeMixin", "DriverCastMixin", "DriverRamMixin", "DriverCubeAttackMixin",
     "DriverChargeAttackMixin", "DriverSonicBoomMixin", "DriverItemBreakMixin", "DriverSnifferEffectsMixin", "DriverFlowerEffectsMixin", "DriverGuardianHurtMixin",
     "DriverFangsMixin", "DriverVexMixin", "DriverDamageSourcesMixin", "DriverServerEffectsMixin", "SynchedDataItems",
-    "ChunkUpdateCleanupMixin", "DistanceDiagnosticsMixin", "LoadingTrackerDiagnosticsMixin", "ChunkCacheDiagnosticsMixin"
+    "ChunkUpdateCleanupMixin", "DistanceDiagnosticsMixin", "LoadingTrackerDiagnosticsMixin"
   ],
   "client": [
     "ClientEntityTickMixin", "DriverPresentationRenderMixin", "DriverPresentationDataMixin",
-    "DriverPresentationLivingMixin", "GuardianBeamAccess", "DriverBeamRenderMixin",
+    "DriverPresentationLivingMixin", "GuardianBeamAccess", "DriverBeamRenderMixin", "DriverNameTagMixin",
     "ModelPartChildren", "AgeableModels", "BoneSourceMixin", "BoneFeatureRenderMixin", "BoneLayerRenderMixin",
     "ClientLevelEvents", "JukeboxSongsPlaying"
   ],

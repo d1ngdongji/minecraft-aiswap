@@ -21,10 +21,12 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.level.GameRuleChangedEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-final class AISwapRules {
+public final class AISwapRules {
     private static final DeferredRegister<GameRule<?>> RULES = DeferredRegister.create(Registries.GAME_RULE, AISwap.MODID);
     private static final Supplier<GameRule<Boolean>> ANIMATION_REDIRECT = registerBoolean("animation_redirect");
     private static final Supplier<GameRule<Boolean>> MUTE_AI_AMBIENT_SOUNDS = registerBoolean("mute_ai_ambient_sounds");
+    private static final Supplier<GameRule<Boolean>> SHOW_AI_NAMES = registerBoolean("show_ai_names");
+    private static final Supplier<GameRule<Boolean>> SHOW_AI_INTERRUPT_MESSAGES = registerBoolean("show_ai_interrupt_messages");
     private static final Supplier<GameRule<Integer>> MINIMUM_ATTACK_DAMAGE = registerInteger("minimum_attack_damage", 2048, 1);
     private static final Supplier<GameRule<Boolean>> PROJECTILE_STEERING_ONLY = registerBoolean("projectile_steering_only");
     private static final Supplier<GameRule<Integer>> PROJECTILE_AI_SECONDS = registerInteger("projectile_ai_seconds", Integer.MAX_VALUE, 5);
@@ -49,6 +51,14 @@ final class AISwapRules {
 
     static boolean muteAiAmbientSounds(GameRules rules) {
         return rules.get(MUTE_AI_AMBIENT_SOUNDS.get());
+    }
+
+    static boolean showAiNames(GameRules rules) {
+        return rules.get(SHOW_AI_NAMES.get());
+    }
+
+    public static boolean showAiInterruptMessages(GameRules rules) {
+        return rules.get(SHOW_AI_INTERRUPT_MESSAGES.get());
     }
 
     static int minimumAttackDamage(GameRules rules) {
@@ -91,6 +101,14 @@ final class AISwapRules {
 
     static void onRuleChanged(GameRuleChangedEvent event) {
         var rule = event.getGameRule();
+        if (rule == SHOW_AI_NAMES.get()) {
+            boolean enabled = Boolean.TRUE.equals(event.getNewValue());
+            for (var level : event.getServer().getAllLevels()) {
+                for (var entity : level.getAllEntities()) {
+                    DriverNameTag.sync(entity, enabled);
+                }
+            }
+        }
         if (rule == animationRedirect() && Boolean.FALSE.equals(event.getNewValue())) {
             for (var level : event.getServer().getAllLevels()) {
                 for (var entity : level.getAllEntities()) {
@@ -111,6 +129,8 @@ final class AISwapRules {
             .executes(ctx -> showRules(ctx.getSource()))
             .then(booleanCommand("animationRedirect", ANIMATION_REDIRECT))
             .then(booleanCommand("muteAiAmbientSounds", MUTE_AI_AMBIENT_SOUNDS))
+            .then(booleanCommand("showAiNames", SHOW_AI_NAMES))
+            .then(booleanCommand("showAiInterruptMessages", SHOW_AI_INTERRUPT_MESSAGES))
             .then(integerCommand("minimumAttackDamage", "damage", MINIMUM_ATTACK_DAMAGE))
             .then(booleanCommand("projectileSteeringOnly", PROJECTILE_STEERING_ONLY))
             .then(integerCommand("projectileAiSeconds", "seconds", PROJECTILE_AI_SECONDS))
@@ -204,6 +224,8 @@ final class AISwapRules {
         showBoolean(source, "perEntity", PER_ENTITY.get(), false);
         showInteger(source, "randomAggroChance", RANDOM_AGGRO_CHANCE.get(), false);
         showBoolean(source, "muteAiAmbientSounds", MUTE_AI_AMBIENT_SOUNDS.get(), false);
+        showBoolean(source, "showAiNames", SHOW_AI_NAMES.get(), false);
+        showBoolean(source, "showAiInterruptMessages", SHOW_AI_INTERRUPT_MESSAGES.get(), false);
         showInteger(source, "minimumAttackDamage", MINIMUM_ATTACK_DAMAGE.get(), false);
         showBoolean(source, "projectileSteeringOnly", PROJECTILE_STEERING_ONLY.get(), false);
         showInteger(source, "projectileAiSeconds", PROJECTILE_AI_SECONDS.get(), false);

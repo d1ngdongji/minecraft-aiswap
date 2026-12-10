@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -147,10 +148,12 @@ final class RandomAI {
             long count = rerolls == null ? 0 : rerolls.count;
             long seed = overworld.getSeed() ^ SEED_SALT ^ RandomSupport.mixStafford13(count);
             var catalog = MobCatalog.types(overworld).stream().map(EntityType::getKey).toList();
+            var guidanceSources = Guidance.TYPES.stream().map(EntityType::getKey).collect(Collectors.toUnmodifiableSet());
             var restrictions = RandomAIRestrictions.load(server);
             var rolls = new XoroshiroRandomSource(seed).forkPositional();
             assignments = new RandomAssignments<>(catalog, restrictions.blockedEntities(), restrictions.blockedSources(),
-                restrictions.overrides(), seed, (key, bound) -> rolls.fromHashOf(key).nextInt(bound));
+                restrictions.overrides(), id -> !guidanceSources.contains(id), seed,
+                (key, bound) -> rolls.fromHashOf(key).nextInt(bound));
         }
         var currentAssignments = assignments;
 
@@ -179,7 +182,7 @@ final class RandomAI {
             var entityId = EntityType.getKey(entity.getType());
             var itemId = settings.splitItems() && entity instanceof ItemEntity drop
                 ? BuiltInRegistries.ITEM.getKey(drop.getItem().getItem()) : null;
-            var sourceId = currentAssignments.source(entityId, entity.getUUID(), itemId, settings);
+            var sourceId = currentAssignments.source(entityId, entity instanceof Mob, entity.getUUID(), itemId, settings);
             if (sourceId != null) source = BuiltInRegistries.ENTITY_TYPE.getOptional(sourceId).orElse(null);
         }
         if (source == null) {

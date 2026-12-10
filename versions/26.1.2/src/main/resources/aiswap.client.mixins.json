@@ -4,7 +4,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "DriverPresentationRenderMixin", "DriverPresentationDataMixin",
-    "DriverPresentationLivingMixin", "GuardianBeamAccess", "DriverBeamRenderMixin",
+    "DriverPresentationLivingMixin", "GuardianBeamAccess", "DriverBeamRenderMixin", "DriverNameTagMixin",
     "ModelPartChildren", "AgeableModels", "BoneSourceMixin", "BoneFeatureRenderMixin", "BoneLayerRenderMixin",
     "ClientLevelEvents", "JukeboxSongsPlaying"
   ],

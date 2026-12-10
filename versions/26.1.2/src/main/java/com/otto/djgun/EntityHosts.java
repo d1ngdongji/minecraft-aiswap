@@ -116,8 +116,12 @@ final class EntityHosts {
 
     static void tick(EntityTickEvent.Post event) {
         Entity e = event.getEntity();
-        if (e instanceof Mob || !selectable(e) || !(e.level() instanceof ServerLevel level)) return;
-        if (!e.hasData(SOURCE)) return;
+        if (!(e.level() instanceof ServerLevel level)) return;
+        if (!(e instanceof Mob) && selectable(e) && e.hasData(SOURCE)) tickObject(e, level);
+        if (AISwapRules.showAiNames(level.getGameRules())) DriverNameTag.sync(e, true);
+    }
+
+    private static void tickObject(Entity e, ServerLevel level) {
         try {
             if (expireAI(e)) return;
             // Preserve the velocity set by vanilla when an impact leaves the projectile alive.

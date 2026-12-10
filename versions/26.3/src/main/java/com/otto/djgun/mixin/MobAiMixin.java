@@ -1,6 +1,7 @@
 package com.otto.djgun.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.otto.djgun.AISwapRules;
 import com.otto.djgun.BehaviorDriver;
 import com.otto.djgun.HostMovement;
 import com.otto.djgun.HostEvents;
@@ -108,9 +109,11 @@ public abstract class MobAiMixin implements TestSubject, RandomAggro.SaveAccess 
             String pair = EntityType.getKey(mob.getType()) + " ← " + EntityType.getKey(aiswap$profile);
             LogUtils.getLogger().warn("Restoring native AI for {} ({})", mob.getUUID(), pair, ex);
             aiswap$apply(null);
-            for (var player : level.players()) {
-                if (player.distanceToSqr(mob) <= 24 * 24) {
-                    player.sendSystemMessage(Component.literal("AI 运行中止，已恢复原生 AI · " + pair));
+            if (AISwapRules.showAiInterruptMessages(level.getGameRules())) {
+                for (var player : level.players()) {
+                    if (player.distanceToSqr(mob) <= 24 * 24) {
+                        player.sendSystemMessage(Component.translatable("message.aiswap.ai_interrupted", pair));
+                    }
                 }
             }
             return false;

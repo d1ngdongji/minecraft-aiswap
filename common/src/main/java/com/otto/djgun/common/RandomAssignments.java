@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.ToIntBiFunction;
 
 /** Chooses an AI source from a version's ordered registry IDs. */
@@ -23,29 +24,42 @@ public final class RandomAssignments<K> {
 
     public record RandomSettings(RandomMode mode, boolean includeNoAI, boolean splitItems, boolean perEntity) {}
 
+    public record Overrides<K>(Map<K, K> byType, K allMobs, K allEntities) {
+        K source(K entityId, boolean mob) {
+            K exact = byType.get(entityId);
+            if (exact != null) return exact;
+            if (mob && allMobs != null) return allMobs;
+            return allEntities;
+        }
+    }
+
     private final List<K> sources;
     private final Set<K> nativeTypes;
     private final Set<K> blockedEntities;
-    private final Map<K, K> overrides = new HashMap<>();
+    private final Overrides<K> overrides;
     private final Map<K, K> pairs = new HashMap<>();
     private final Map<K, K> byType = new HashMap<>();
     private final Map<K, K> byItem = new HashMap<>();
     private final ToIntBiFunction<String, Integer> rollIndex;
 
-    public RandomAssignments(List<K> catalog, Set<K> blockedEntities, Set<K> blockedSources, Map<K, K> overrides,
-                             long seed, ToIntBiFunction<String, Integer> rollIndex) {
+    public RandomAssignments(List<K> catalog, Set<K> blockedEntities, Set<K> blockedSources, Overrides<K> overrides,
+                             Predicate<K> mobSource, long seed, ToIntBiFunction<String, Integer> rollIndex) {
         nativeTypes = Set.copyOf(catalog);
         this.blockedEntities = Set.copyOf(blockedEntities);
         this.rollIndex = rollIndex;
         sources = catalog.stream().filter(id -> !blockedSources.contains(id)).toList();
         var allowedSources = Set.copyOf(sources);
-        overrides.forEach((host, source) -> {
-            if (allowedSources.contains(source)) this.overrides.put(host, source);
+        var allowedOverrides = new HashMap<K, K>();
+        overrides.byType().forEach((host, source) -> {
+            if (allowedSources.contains(source)) allowedOverrides.put(host, source);
         });
+        this.overrides = new Overrides<>(allowedOverrides,
+            overrides.allMobs() != null && allowedSources.contains(overrides.allMobs()) ? overrides.allMobs() : null,
+            overrides.allEntities() != null && allowedSources.contains(overrides.allEntities()) ? overrides.allEntities() : null);
 
         var order = new ArrayList<K>();
         for (var id : sources) {
-            if (!blockedEntities.contains(id) && !this.overrides.containsKey(id)) order.add(id);
+            if (!blockedEntities.contains(id) && this.overrides.source(id, mobSource.test(id)) == null) order.add(id);
         }
         Collections.shuffle(order, new SplittableRandom(seed));
         for (int i = 0; i + 1 < order.size(); i += 2) {
@@ -60,9 +74,9 @@ public final class RandomAssignments<K> {
         }
     }
 
-    public K source(K entityId, UUID uuid, K droppedItemId, RandomSettings settings) {
+    public K source(K entityId, boolean mob, UUID uuid, K droppedItemId, RandomSettings settings) {
         if (sources.isEmpty() || blockedEntities.contains(entityId)) return null;
-        var override = overrides.get(entityId);
+        var override = overrides.source(entityId, mob);
         if (override != null) return override;
         if (!settings.includeNoAI() && !nativeTypes.contains(entityId)) return null;
         if (settings.perEntity()) return draw("instance/" + uuid);

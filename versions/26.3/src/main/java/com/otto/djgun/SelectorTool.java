@@ -29,6 +29,7 @@ final class SelectorTool {
         ATTACHMENTS.register("driver_presentation", () -> DriverPresentation.STATE);
         ATTACHMENTS.register("driver_bones", () -> DriverBoneState.STATE);
         ATTACHMENTS.register("guardian_beam", () -> DriverBeam.STATE);
+        ATTACHMENTS.register("driver_name", () -> DriverNameTag.SOURCE);
         ATTACHMENTS.register(bus);
         ITEMS.register(bus);
         bus.addListener(SelectorTool::addToTab);

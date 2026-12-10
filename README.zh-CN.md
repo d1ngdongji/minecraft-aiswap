@@ -23,6 +23,8 @@
 
 运行 `/aiswap rule muteAiAmbientSounds true` 可关闭 AI 来源平时随机发出的环境叫声。宿主的声音和 AI 动作音效（例如苦力怕的引信声）照常播放。默认 `false`，可省略参数查询。设置即时生效并随世界保存。
 
+运行 `/aiswap rule showAiNames true` 可在实体头顶显示借用的 AI 名称，设为 `false` 可隐藏。AI 运行中止的聊天提醒默认关闭，可用 `/aiswap rule showAiInterruptMessages true` 重新开启。两个选项都随世界保存。
+
 `/aiswap rule minimumAttackDamage <0–2048>` 设置借用 AI 读取的攻击伤害属性下限，默认 `1`。宿主缺少该属性时按 `0` 计算，设为 `0` 可让借用 AI 读到 `0`。省略数值可查询。设置即时生效并随世界保存。
 
 运行 `/aiswap rule projectileSteeringOnly true` 后，火球、凋灵之首、风弹等投射物会随 AI 逐步转向，速度大小、碰撞和反弹仍由投射物自身处理。AI 没有提供移动方向时，投射物沿当前方向继续飞。默认 `false`，此时 AI 可覆盖投射物速度。可用 `/aiswap rule projectileSteeringOnly` 查询，设置即时生效并随世界保存。
@@ -55,12 +57,14 @@
 | `/aiswap rule entityBlacklist add minecraft:creeper` | 让苦力怕跳过自动替换。苦力怕的 AI 仍可分给其他实体。 |
 | `/aiswap rule aiBlacklist add minecraft:creeper` | 从自动分配中排除苦力怕 AI。苦力怕本身仍可获得其他 AI。 |
 | `/aiswap rule override set minecraft:cow minecraft:zombie` | 让牛固定使用僵尸 AI，优先于按类型、按物品和逐实体抽取。 |
+| `/aiswap rule override set *mob minecraft:zombie` | 让所有可接管的生物（包括模组生物）使用僵尸 AI。 |
+| `/aiswap rule override set * minecraft:zombie` | 让所有可接管的实体使用僵尸 AI，包括掉落物和投射物。 |
 
-在 `/aiswap rule` 后用 `entityBlacklist remove <实体ID>`、`aiBlacklist remove <AI来源ID>` 或 `override remove <实体ID>` 移除规则。三个子命令都支持 `list`。改动会更新已加载的实体，规则随世界保存。黑名单优先于覆盖规则。覆盖规则可为没有原生 AI 的类型固定一个 AI，有可用原生 AI 的类型也可用自身作来源来保留原生 AI。关闭随机模式会停用这些自动规则。
+在 `/aiswap rule` 后用 `entityBlacklist remove <实体ID>`、`aiBlacklist remove <AI来源ID>` 或 `override remove <实体ID、*mob 或 *>` 移除规则。三个子命令都支持 `list`。改动会更新已加载的实体，规则随世界保存。覆盖优先级从高到低为实体 ID、`*mob`、`*`。黑名单优先于覆盖规则。覆盖规则可为没有原生 AI 的类型固定一个 AI，无需开启 `includeNoAI`。有可用原生 AI 的类型也可用自身作来源来保留原生 AI。关闭随机模式会停用这些自动规则。
 
-对换模式会在其余可同时作为宿主和来源的类型间重新配对。仍能作宿主但其 AI 已被禁用的类型会从允许的 AI 池中抽取。某条覆盖规则的 AI 来源被禁用时，该宿主按其余随机规则分配，解除限制后覆盖规则重新生效。
+对换模式会在其余可同时作为宿主和来源的类型间重新配对。仍能作宿主但其 AI 已被禁用的类型会从允许的 AI 池中抽取。某条覆盖规则的 AI 来源被禁用时，会尝试优先级更低的覆盖规则，再用随机分配。解除限制后覆盖规则重新生效。
 
-AI 来源随宿主存档，区块重新加载后会重新创建运行中的 AI。遇到运行异常时，附近玩家会看到对应的物种组合，服务端日志记录异常并恢复该个体的原生 AI。
+AI 来源随宿主存档，区块重新加载后会重新创建运行中的 AI。遇到运行异常时，服务端日志记录异常并恢复该个体的原生 AI。
 
 ## 构建
 

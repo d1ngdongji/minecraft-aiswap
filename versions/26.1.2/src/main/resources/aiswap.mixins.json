@@ -10,6 +10,7 @@
     "DriverFangsMixin", "DriverVexMixin", "DriverDamageSourcesMixin", "DriverServerEffectsMixin", "SynchedDataItems",
     "ChunkUpdateCleanupMixin", "DistanceDiagnosticsMixin", "LoadingTrackerDiagnosticsMixin", "ChunkCacheDiagnosticsMixin"
   ],
+  "client": ["ItemEntityMovementMixin"],
   "injectors": {
     "defaultRequire": 1
   },

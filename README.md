@@ -35,7 +35,7 @@ Four non-mob sources provide movement behavior:
 | `minecraft:experience_orb` | Moves toward a nearby player. |
 | `minecraft:trident` | Mimics Loyalty by returning to the host's owner or the player who assigned the AI. For automatic assignments on an ownerless host, it can return to a nearby player. |
 
-These sources steer movement while the host keeps its own pickup, collision, fuse, and despawn behavior. Assignments are saved with the host, and the AI is recreated when its chunk reloads. If borrowed AI fails at runtime, nearby players see the host and source types, and the server logs the error and restores the entity's native AI.
+These sources steer movement while the host keeps its own pickup, collision, fuse, and despawn behavior. Assignments are saved with the host, and the AI is recreated when its chunk reloads. If borrowed AI fails at runtime, the server logs the error and restores the entity's native AI.
 
 ## World rules
 
@@ -45,6 +45,8 @@ Run `/aiswap rule` to view the settings. Run a rule without its value to query i
 | --- | --- | --- |
 | `animationRedirect <true\|false>` | `false` | Prefer automatic bone mapping based on model part names and hierarchy. Actions without compatible bones use the default action mapping. |
 | `muteAiAmbientSounds <true\|false>` | `false` | Mute periodic ambient sounds from the AI source. Host sounds and AI action sounds, such as a creeper's fuse, still play. |
+| `showAiNames <true\|false>` | `false` | Show the borrowed AI source above the entity using it. |
+| `showAiInterruptMessages <true\|false>` | `false` | Notify nearby players in chat when a mob falls back to its native AI after an error. |
 | `minimumAttackDamage <damage>` | `1` | Set the minimum attack damage attribute read by borrowed AI (0–2048). A missing host attribute counts as 0. |
 | `projectileSteeringOnly <true\|false>` | `false` | Let AI turn fireballs, wither skulls, wind charges, and similar projectiles while preserving their native speed, collision, and bounce behavior. The projectile keeps its current heading when the AI provides no direction. By default, AI may override its velocity. |
 | `projectileAiSeconds <seconds>` | `5` | Limit how long projectiles, including eyes of ender, can borrow AI. Use `0` to disable the limit. |
@@ -77,10 +79,12 @@ Scheduled rerolls use the Overworld day-night clock, with 24,000 ticks per day. 
 | `/aiswap rule entityBlacklist add minecraft:creeper` | Exempt creepers from automatic assignment. Other entities can still receive creeper AI. |
 | `/aiswap rule aiBlacklist add minecraft:creeper` | Exclude creeper AI from automatic draws. Creepers can still receive other AI. |
 | `/aiswap rule override set minecraft:cow minecraft:zombie` | Assign zombie AI to cows before per-type, per-item, or per-entity draws. |
+| `/aiswap rule override set *mob minecraft:zombie` | Assign zombie AI to all eligible mobs, including modded mobs. |
+| `/aiswap rule override set * minecraft:zombie` | Assign zombie AI to all eligible entities, including dropped items and projectiles. |
 
-Each of `entityBlacklist`, `aiBlacklist`, and `override` supports `list` and `remove <id>` under `/aiswap rule`. Use an entity ID for `entityBlacklist` and `override`, or an AI source ID for `aiBlacklist`. Changes update loaded entities and are saved with the world. These rules take effect while random mode is enabled.
+Each of `entityBlacklist`, `aiBlacklist`, and `override` supports `list` and `remove` under `/aiswap rule`. To remove an override, pass the same entity ID, `*mob`, or `*` used to set it. For a blacklist, pass the listed entity or AI source ID. Changes update loaded entities and are saved with the world. These rules take effect while random mode is enabled.
 
-Blacklists take priority over overrides. An override can assign AI to a type without native AI or pin a type to its own native AI. Swap mode pairs the remaining types that can serve as both hosts and sources. A type whose AI is blacklisted can still draw from the allowed sources. An override with a blacklisted source falls back to the other random rules and takes effect again when the source is allowed.
+Blacklists take priority over overrides. Entity IDs take precedence over `*mob`, followed by `*`. An override can assign AI to a type without native AI even with `includeNoAI` disabled, or pin a type to its own native AI. Swap mode pairs the remaining types that can serve as both hosts and sources. A type whose AI is blacklisted can still draw from the allowed sources. An override with a blacklisted source falls back to a lower-priority override if one applies, then to random assignment. It takes effect again when its source is allowed.
 
 ### Random aggression
 
