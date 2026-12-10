@@ -12,6 +12,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.commands.arguments.UuidArgument;
@@ -165,14 +166,21 @@ public final class TestMenu {
             return 0;
         }
         // Picking the body's own species should run its complete vanilla AI.
-        if (profile == net.minecraft.world.entity.EntityType.TRIDENT) {
-            mob.getPersistentData().store(Guidance.RETURN_TO, net.minecraft.core.UUIDUtil.CODEC, com.otto.djgun.ConsoleAccess.playerId(ctx.getSource()));
+        EntityType<?> borrowed = mob.getType() == profile ? null : profile;
+        if (borrowed == EntityType.TRIDENT && ctx.getSource().getEntity() instanceof ServerPlayer player
+            && Guidance.canReturnTo(mob, player)) {
+            mob.getPersistentData().store(Guidance.RETURN_TO, UUIDUtil.CODEC, player.getUUID());
         } else {
+            if (borrowed == EntityType.TRIDENT && Guidance.tridentOwner(mob) == null) {
+                ctx.getSource().sendFailure(Component.literal(
+                    "Trident AI needs a live return target in this dimension. Run the command as a nearby player."));
+                return 0;
+            }
             mob.getPersistentData().remove(Guidance.RETURN_TO);
         }
-        EntityHosts.apply(mob, mob.getType() == profile ? null : profile);
+        EntityHosts.apply(mob, borrowed);
         RandomAI.manualOverride(mob, ctx.getSource().getServer());
-        com.otto.djgun.ConsoleAccess.send(ctx.getSource(), details(mob).append("  当前 AI · ").append(current(mob)));
+        ConsoleAccess.send(ctx.getSource(), details(mob).append("  当前 AI · ").append(current(mob)));
         return 1;
     }
 

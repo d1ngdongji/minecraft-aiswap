@@ -4,11 +4,13 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 final class Guidance implements BehaviorDriver {
     static final List<EntityType<?>> TYPES = List.of(EntityType.SHULKER_BULLET, EntityType.EYE_OF_ENDER,
@@ -30,6 +32,15 @@ final class Guidance implements BehaviorDriver {
             ? level.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, host.blockPosition(), 100, false) : null;
     }
 
+    static @Nullable Entity tridentOwner(Entity host) {
+        Entity owner = host instanceof TraceableEntity traceable ? traceable.getOwner() : null;
+        return canReturnTo(host, owner) ? owner : null;
+    }
+
+    static boolean canReturnTo(Entity host, @Nullable Entity target) {
+        return target != null && target != host && target.level() == host.level() && target.isAlive() && !target.isSpectator();
+    }
+
     public void tick() {
         Vec3 destination;
         double speed;
@@ -38,13 +49,13 @@ final class Guidance implements BehaviorDriver {
             destination = Vec3.atCenterOf(structure).add(0, 8, 0);
             speed = 0.35;
         } else if (source == EntityType.TRIDENT) {
-            Entity owner = host instanceof TraceableEntity traceable ? traceable.getOwner() : null;
+            Entity owner = tridentOwner(host);
             if (owner == null) {
-                var saved = host.getPersistentData().read(RETURN_TO, net.minecraft.core.UUIDUtil.CODEC);
+                var saved = host.getPersistentData().read(RETURN_TO, UUIDUtil.CODEC);
                 if (saved.isPresent()) owner = level.getPlayerByUUID(saved.get());
                 else if (RandomAI.isAutomatic(host)) owner = level.getNearestPlayer(host, 32);
             }
-            if (owner == null || !owner.isAlive() || owner.isSpectator()) return;
+            if (!canReturnTo(host, owner)) return;
             destination = owner.getEyePosition();
             speed = 0.45;
         } else {

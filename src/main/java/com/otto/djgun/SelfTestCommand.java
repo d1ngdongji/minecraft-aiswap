@@ -3,6 +3,7 @@ package com.otto.djgun;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.Locale;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.UuidArgument;
@@ -10,15 +11,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.throwables.MixinError;
 
 /**
- * Diagnostic: runs the borrowed-AI driver for a fixed number of ticks inside the command call.
- *
- * <p>Dedicated servers do not tick entities in a loaded-but-playerless chunk, so the normal
- * per-tick path cannot be observed remotely. This entry point exercises exactly the same driver call
- * that {@code LivingEntity.tick} would make, which is enough to prove the AI actually steers the host.
+ * Runs the borrowed-AI driver synchronously so a console can probe a mob in a loaded chunk
+ * even without a player nearby. Reports displacement over the probe.
  */
 final class SelfTestCommand {
+    private static final int DRIVER_TICKS = 60;
+
     private SelfTestCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
@@ -33,36 +34,31 @@ final class SelfTestCommand {
             ctx.getSource().sendFailure(Component.literal("Not a mob with that uuid."));
             return 0;
         }
+        try {
+            Class.forName("net.minecraft.world.entity.ConversionType");
+        } catch (ClassNotFoundException | LinkageError | MixinError error) {
+            ctx.getSource().sendFailure(Component.literal("selftest: conversionClassLoad=FAILED(" + error + ")"));
+            return 0;
+        }
+
+        var profile = EntityHosts.current(mob);
         Vec3 before = mob.position();
         TestSubject subject = (TestSubject) mob;
         int ticks = 0;
-        for (int i = 0; i < 60; i++) {
-            if (!subject.aiswap$tickDriver()) break;
-            ticks++;
-        }
+        while (ticks < DRIVER_TICKS && subject.aiswap$tickDriver()) ticks++;
         Vec3 after = mob.position();
-        final int ranTicks = ticks;
-        final double moved = before.distanceTo(after);
-        final String profile = String.valueOf(EntityHosts.current(mob));
-        final String donor = String.valueOf(MobDriver.donorState(mob));
-        // Forcing the conversion class to load proves DriverConversionMixin still applies: a stale
-        // target fails here instead of crashing later, the first time some mob actually converts.
-        String probe;
-        try {
-            Class.forName("net.minecraft.world.entity.ConversionType");
-            probe = "conversionMixin=ok";
-        } catch (Throwable error) {
-            probe = "conversionMixin=FAILED(" + error + ")";
+        var result = Component.literal(String.format(Locale.ROOT,
+            "selftest: profile=%s ticks=%d/%d moved=%.3f  %s -> %s  %s  conversionClassLoad=ok  entityConversion=notRun",
+            profile, ticks, DRIVER_TICKS, before.distanceTo(after), format(before), format(after), MobDriver.donorState(mob)));
+        if (ticks < DRIVER_TICKS) {
+            ctx.getSource().sendFailure(result.append("  Borrowed AI driver did not complete the probe."));
+            return 0;
         }
-        final String conversion = probe;
-        ctx.getSource().sendSuccess(() -> Component.literal(String.format(
-            "selftest: profile=%s ticks=%d moved=%.3f  %s -> %s",
-            profile, ranTicks, moved,
-            format(before), format(after)) + "  " + donor + "  " + conversion), false);
+        ctx.getSource().sendSuccess(() -> result, false);
         return ticks;
     }
 
     private static String format(Vec3 vec) {
-        return String.format("(%.2f, %.2f, %.2f)", vec.x, vec.y, vec.z);
+        return String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", vec.x, vec.y, vec.z);
     }
 }
