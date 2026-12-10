@@ -4,6 +4,7 @@ import com.otto.djgun.MobDriver;
 import com.otto.djgun.RandomAggro;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.scores.PlayerTeam;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 abstract class DriverEntityStateMixin {
+    @Inject(method = "canUsePortal", at = @At("HEAD"), cancellable = true)
+    private void aiswap$useHostPortal(boolean ignorePassenger, CallbackInfoReturnable<Boolean> callback) {
+        // Only the tracked host should activate portals.
+        if (MobDriver.hostFor((Entity) (Object) this) != null) callback.setReturnValue(false);
+    }
+
+    @Inject(method = "teleport", at = @At("HEAD"), cancellable = true)
+    private void aiswap$keepSourceInDimension(TeleportTransition transition, CallbackInfoReturnable<Entity> callback) {
+        Entity source = (Entity) (Object) this;
+        // Cross-dimension teleportation would create and track a copy of the hidden source.
+        if (MobDriver.hostFor(source) != null && source.level().dimension() != transition.newLevel().dimension()) {
+            callback.setReturnValue(null);
+        }
+    }
+
     @Inject(method = "saveWithoutId", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/entity/Entity;addAdditionalSaveData(Lnet/minecraft/world/level/storage/ValueOutput;)V",
         shift = At.Shift.AFTER))
