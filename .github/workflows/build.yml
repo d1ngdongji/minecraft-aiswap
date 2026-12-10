@@ -4,19 +4,27 @@ on: [push, pull_request]
 
 jobs:
   build:
-    name: Minecraft ${{ matrix.minecraft }}
+    name: Minecraft ${{ matrix.minecraft }} / ${{ matrix.loader }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - minecraft: '26.1.2'
+            loader: neoforge
+            directory: '26.1.2'
             java: '25'
           - minecraft: '26.3'
+            loader: neoforge
+            directory: '26.3'
+            java: '25'
+          - minecraft: '26.3'
+            loader: fabric
+            directory: '26.3-Fabric'
             java: '25'
     defaults:
       run:
-        working-directory: versions/${{ matrix.minecraft }}
+        working-directory: versions/${{ matrix.directory }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,6 +44,6 @@ jobs:
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: aiswap-neoforge-${{ matrix.minecraft }}
-          path: versions/${{ matrix.minecraft }}/build/libs/aiswap-neoforge-${{ matrix.minecraft }}-*.jar
+          name: aiswap-${{ matrix.loader }}-${{ matrix.minecraft }}
+          path: versions/${{ matrix.directory }}/build/libs/aiswap-${{ matrix.loader }}-${{ matrix.minecraft }}-*.jar
           if-no-files-found: error

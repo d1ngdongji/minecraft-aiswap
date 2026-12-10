@@ -4,12 +4,13 @@
 
 AISwap lets you give Minecraft entities another mob's AI, either one at a time or through world-wide randomization.
 
-| Minecraft Java Edition | NeoForge minimum | Java |
-| --- | --- | --- |
-| 26.1.2 | 26.1.2.130 | 25 |
-| 26.3 | 26.3.0.118 | 25 |
+| Minecraft Java Edition | Loader | Minimum loader version | Fabric API | Java |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | NeoForge | 26.1.2.130 | — | 25 |
+| 26.3 | NeoForge | 26.3.0.118 | — | 25 |
+| 26.3 | Fabric | 0.19.3 | 0.166.2+26.3 | 25 |
 
-Install the AISwap JAR that matches your Minecraft version.
+Install the AISwap JAR that matches your Minecraft version and loader. The Fabric build also requires Fabric API.
 
 ## Choose AI for an entity
 
@@ -19,6 +20,8 @@ Install the AISwap JAR that matches your Minecraft version.
 - To apply a source directly, run `/aiswap apply <entity_uuid> minecraft:bat`. To restore the host's native AI, run `/aiswap apply <entity_uuid> restore`.
 
 The single-player world owner and server players with game master permissions can use AISwap. Mobs and other entities can host AI, including projectiles and dropped items. Players and individual parts of multipart entities are excluded. Enable AI on mobs with the `NoAI` tag before assigning a source.
+
+The NeoForge 26.1.2 and Fabric 26.3 builds also support console/RCON commands for loaded entity UUIDs in the command's dimension. Player commands retain the distance and line-of-sight checks. Manually assigning trident AI requires a live return target in the same dimension. Administrators can run `/aiswap selftest <entity_uuid>` to probe a mob's borrowed AI for up to 60 driver ticks and report its movement; this does not test an actual entity conversion.
 
 ## Borrowed behavior
 
@@ -99,11 +102,16 @@ From the repository root, build with JDK 25.
 ```bash
 (cd versions/26.1.2 && ./gradlew build)
 (cd versions/26.3 && ./gradlew build)
+(cd versions/26.3-Fabric && ./gradlew build)
 ```
 
-In Windows Command Prompt or PowerShell, enter the version directory and run `.\gradlew.bat build`. Each project writes `aiswap-neoforge-<minecraft>-<mod-version>.jar` to its own `build/libs/` directory. Run `./gradlew runClient` or `./gradlew runServer` from the version directory for development.
+In Windows Command Prompt or PowerShell, enter the version directory and run `.\gradlew.bat build`. Each project writes `aiswap-<loader>-<minecraft>-<mod-version>.jar` to its own `build/libs/` directory. The Fabric artifact is `aiswap-fabric-26.3-1.3.2.jar`. Run `./gradlew runClient` or `./gradlew runServer` from the version directory for development.
 
-Each project under `versions/` has its own Gradle wrapper, NeoForge configuration, source code, and mixins. Both builds compile the random assignment policy in `common/src/main/java` and include the translations in `common/src/main/resources`. The version projects provide registry IDs, generate seeded rolls, and handle saved data. GitHub Actions builds and uploads a separate JAR for each version.
+Each project under `versions/` has its own Gradle wrapper, loader configuration, source code, and mixins. All three builds compile the random assignment policy in `common/src/main/java` and include the translations in `common/src/main/resources`. The version projects provide registry IDs, generate seeded rolls, and handle saved data. GitHub Actions builds and uploads a separate JAR for each version and loader.
+
+The Fabric 26.3 build includes deferred donor cleanup during chunk updates, hidden donor portal restrictions, and chunk diagnostics from the upstream 26.3 fixes. Diagnostics are enabled by default; add `-Daiswap.chunkDiagnostics=false` to the JVM arguments to disable them.
+
+With Lithium or C2ME installed, Fabric skips diagnostics that inspect vanilla chunk method internals, since these mods replace that code. Deferred AI cleanup, portal restrictions, and assignment diagnostics remain enabled. Setting `-Daiswap.chunkDiagnostics=false` also skips the internal diagnostic mixins at load time.
 
 ## License
 

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "aiswap",
+  "version": "${version}",
+  "name": "AISwap",
+  "description": "Give Minecraft entities another mob's AI.",
+  "license": "MPL-2.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.otto.djgun.AISwap"
+    ]
+  },
+  "mixins": [
+    "aiswap.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "=0.166.2+26.3"
+  }
+}
