@@ -2,16 +2,19 @@
 
 [English](README.md)
 
-| Minecraft Java 版 | NeoForge 最低版本 | Java |
-| --- | --- | --- |
-| 26.1.2 | 26.1.2.130 | 25 |
-| 26.3 | 26.3.0.118 | 25 |
+| Minecraft Java 版 | 加载器 | 加载器最低版本 | Fabric API | Java |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | NeoForge | 26.1.2.130 | — | 25 |
+| 26.3 | NeoForge | 26.3.0.118 | — | 25 |
+| 26.3 | Fabric | 0.19.3 | 0.166.2+26.3 | 25 |
 
-请安装与你的 Minecraft 版本对应的 AISwap JAR。
+请安装与你的 Minecraft 版本及加载器对应的 AISwap JAR。Fabric 版还需安装 Fabric API。
 
 创造模式的「工具与实用物品」中可找到 **AI 选择器**，也可以用 `/give @s aiswap:ai_selector` 获取。手持选择器右键实体即可打开菜单。
 
 准星对准 24 格内的实体，输入 `/aiswap` 打开 AI 菜单。输入 `/aiswap nearby` 可按距离、编号和坐标选中个体。单人世界房主和有游戏管理员权限的服务器玩家可使用。
+
+NeoForge 26.1.2 和 Fabric 26.3 版也支持控制台／RCON 通过 UUID 操作命令所在维度中已加载的实体；玩家命令仍受距离与视线检查。手动指定三叉戟 AI 时，需要同维度内存活且可返回的目标。管理员可用 `/aiswap selftest <实体UUID>` 同步运行最多 60 次借用 AI 并报告位移；此命令不执行实际实体转换测试。
 
 菜单按注册名排序并分页。生物和非生物实体均可作宿主，玩家和多部件实体的子部件除外。掉落物、展示实体等难以直接点选的对象可从附近列表选择。AI 来源包含当前版本支持的生物，以及四种可移植的非生物导航行为：潜影贝导弹追踪附近活体、末影之眼向要塞导航、经验球靠近玩家、三叉戟模拟忠诚回航（向原主人返回，没有主人时向设置 AI 的玩家返回）。这些导航行为控制移动；宿主自身的拾取、碰撞、引信和消失规则继续生效。悬停按钮可查看来源 ID。选择后可以直接观察行为，再次打开同一个体的菜单即可切换或恢复原生 AI。选择宿主自己的物种也会恢复原生 AI。命令按钮和手动输入共用同一条路径，例如 `/aiswap apply <目标UUID> minecraft:bat`。具有 NoAI 标记的个体需要先启用 AI。
 
@@ -73,11 +76,16 @@ AI 来源随宿主存档，区块重新加载后会重新创建运行中的 AI�
 ```bash
 (cd versions/26.1.2 && ./gradlew build)
 (cd versions/26.3 && ./gradlew build)
+(cd versions/26.3-Fabric && ./gradlew build)
 ```
 
-在 Windows 命令提示符或 PowerShell 中，可进入对应版本目录后执行 `.\gradlew.bat build`。每个工程会在自己的 `build/libs/` 下生成 `aiswap-neoforge-<Minecraft 版本>-<Mod 版本>.jar`。开发时也可在版本目录内执行 `./gradlew runClient` 或 `./gradlew runServer`。
+在 Windows 命令提示符或 PowerShell 中，可进入对应版本目录后执行 `.\gradlew.bat build`。每个工程会在自己的 `build/libs/` 下生成 `aiswap-<加载器>-<Minecraft 版本>-<Mod 版本>.jar`，Fabric 版产物为 `aiswap-fabric-26.3-1.3.2.jar`。开发时也可在版本目录内执行 `./gradlew runClient` 或 `./gradlew runServer`。
 
-`versions/` 下的每个工程各自维护 Gradle Wrapper、NeoForge 配置、版本源码和 Mixin。两个工程共同编译 `common/src/main/java` 中的随机分配逻辑，并打包 `common/src/main/resources` 中的语言文件。注册表 ID、按种子抽取及存档读写由版本工程负责。GitHub Actions 会为每个版本单独构建并上传 JAR。
+`versions/` 下的每个工程各自维护 Gradle Wrapper、加载器配置、版本源码和 Mixin。三个工程共同编译 `common/src/main/java` 中的随机分配逻辑，并打包 `common/src/main/resources` 中的语言文件。注册表 ID、按种子抽取及存档读写由版本工程负责。GitHub Actions 会为每个版本与加载器组合单独构建并上传 JAR。
+
+Fabric 26.3 版已同步上游 26.3 的区块更新期间延迟清理、隐藏 AI 来源实体的传送限制与区块诊断。诊断默认开启，可添加 JVM 参数 `-Daiswap.chunkDiagnostics=false` 关闭。
+
+安装 Lithium 或 C2ME 时，Fabric 版会跳过依赖原版区块方法内部结构的诊断 Mixin，避免与这些模组改写的代码冲突。AI 延迟清理、传送限制和分配诊断继续生效。设置 `-Daiswap.chunkDiagnostics=false` 也会在加载阶段跳过这些内部诊断 Mixin。
 
 ## 许可证
 
