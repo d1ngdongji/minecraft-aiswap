@@ -1,7 +1,10 @@
 package com.otto.djgun.mixin;
 
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.otto.djgun.TestSubject;
+import com.otto.djgun.EntityHosts;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,6 +14,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LivingEntity.class)
@@ -19,7 +23,14 @@ abstract class LivingAiStepMixin extends Entity {
         super(type, level);
     }
 
-    @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;aiStep()V"))
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;aiStep()V"))
+    private void aiswap$runBodyAndOverlays(LivingEntity entity, Operation<Void> original) {
+        if (entity instanceof Mob mob && EntityHosts.keepsNativeAi(mob)
+            && EntityHosts.tickNativeOverlay(mob, () -> original.call(entity))) return;
+        if (aiswap$useBodyAi(entity)) original.call(entity);
+    }
+
+    @Unique
     private boolean aiswap$useBodyAi(LivingEntity entity) {
         if (entity instanceof EnderDragon) return true;
         // The Warden's native Brain owns both transitions and their damage immunity.

@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -42,6 +43,23 @@ final class Guidance implements BehaviorDriver {
     }
 
     public void tick() {
+        tick(null, null, false, null);
+    }
+
+    @Override
+    public void tickOverlay(OverlayMotion motion, OverlaySource settings) {
+        tick(motion, settings, false, null);
+    }
+
+    LivingEntity attackTarget() {
+        return OverlayTargets.valid(host, target);
+    }
+
+    void followAttackTarget(OverlayMotion motion, OverlaySource settings, LivingEntity target) {
+        tick(motion, settings, true, target);
+    }
+
+    private void tick(OverlayMotion motion, OverlaySource settings, boolean follow, LivingEntity sharedTarget) {
         Vec3 destination;
         double speed;
         if (source == EntityType.EYE_OF_ENDER) {
@@ -50,7 +68,13 @@ final class Guidance implements BehaviorDriver {
             speed = 0.35;
         } else if (source == EntityType.TRIDENT) {
             Entity owner = tridentOwner(host);
-            if (owner == null) {
+            if (owner == null && settings != null) {
+                owner = settings.returnTo().map(level::getPlayerByUUID).orElse(null);
+                var rule = EntityHosts.overlayRuleAssignment(host);
+                if (owner == null && rule != null && !rule.isEmpty() && !OverlayRules.EXPIRED.equals(rule)) {
+                    owner = level.getNearestPlayer(host, 32);
+                }
+            } else if (owner == null) {
                 var saved = host.getPersistentData().read(RETURN_TO, UUIDUtil.CODEC);
                 if (saved.isPresent()) owner = level.getPlayerByUUID(saved.get());
                 else if (RandomAI.isAutomatic(host)) owner = level.getNearestPlayer(host, 32);
@@ -61,7 +85,9 @@ final class Guidance implements BehaviorDriver {
         } else {
             boolean bullet = source == EntityType.SHULKER_BULLET;
             double range = source == EntityType.EXPERIENCE_ORB ? 8 : 32;
-            if (target == null || !target.isAlive() || target.isSpectator() || host.distanceToSqr(target) > range * range) {
+            if (bullet && follow) {
+                target = OverlayTargets.valid(host, sharedTarget);
+            } else if (target == null || !target.isAlive() || target.isSpectator() || host.distanceToSqr(target) > range * range) {
                 target = bullet ? level.getEntitiesOfClass(LivingEntity.class, host.getBoundingBox().inflate(range),
                     e -> e != host && e.isAlive() && !e.isSpectator() && host.distanceToSqr(e) <= range * range)
                     .stream().min(Comparator.comparingDouble(host::distanceToSqr)).orElse(null)
@@ -82,7 +108,18 @@ final class Guidance implements BehaviorDriver {
             }
             if (heading != null) step = Vec3.atLowerCornerOf(heading.getUnitVec3i()).scale(speed);
         }
-        BehaviorDriver.move(host, step);
-        if (!(host instanceof Projectile)) host.setDeltaMovement(Vec3.ZERO);
+        if (settings != null) {
+            if (settings.movement()) motion.move(step, Vec3.ZERO);
+            if (settings.facing() && step.lengthSqr() > 1.0E-12
+                && !(host.getControllingPassenger() instanceof Player) && !BehaviorDriver.projectileSteeringOnly(host)) {
+                double horizontal = Math.hypot(step.x, step.z);
+                float yaw = horizontal < 1.0E-6 ? host.getYRot() : (float) Math.toDegrees(Math.atan2(-step.x, step.z));
+                float pitch = (float) Math.toDegrees(Math.atan2(-step.y, horizontal));
+                motion.face(yaw, pitch, yaw, yaw);
+            }
+            return;
+        }
+        boolean gliding = BehaviorDriver.move(host, step);
+        if (!gliding && !(host instanceof Projectile)) host.setDeltaMovement(Vec3.ZERO);
     }
 }

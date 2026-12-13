@@ -9,6 +9,9 @@
   "entrypoints": {
     "main": [
       "com.otto.djgun.AISwap"
+    ],
+    "client": [
+      "com.otto.djgun.ExplosionAnimationClient"
     ]
   },
   "mixins": [

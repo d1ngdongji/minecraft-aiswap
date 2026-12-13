@@ -8,8 +8,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
@@ -26,10 +26,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.animal.fish.Pufferfish;
-import net.minecraft.world.entity.animal.parrot.Parrot;
-import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
 import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
@@ -39,7 +36,6 @@ import net.minecraft.world.entity.monster.warden.WardenAi;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.GameEventListenerRegistry;
@@ -61,6 +57,7 @@ public final class MobDriver implements BehaviorDriver {
             + " onGround=" + donor.onGround() + " dy=" + donor.getDeltaMovement().y;
     }
     private final Entity host;
+    private final Identifier overlayId;
     private final Mob donor;
     private final GameRules rules;
     private final List<Item> interactionFood;
@@ -146,6 +143,11 @@ public final class MobDriver implements BehaviorDriver {
     }
 
     public MobDriver(Entity host, EntityType<?> type, ServerLevel level) {
+        this(host, type, level, null);
+    }
+
+    MobDriver(Entity host, EntityType<?> type, ServerLevel level, Identifier overlayId) {
+        this.overlayId = overlayId;
         this.host = host;
         rules = level.getGameRules();
         donor = MobCatalog.create(type, level);
@@ -165,7 +167,7 @@ public final class MobDriver implements BehaviorDriver {
         }
         ((DriverEquipment) donor).aiswap$equip(donor.getRandom(), level.getCurrentDifficultyAt(host.blockPosition()));
         donor.setCanPickUpLoot(false);
-        HostInteractionState.load(host, donor);
+        HostInteractionState.load(host, donor, overlayId);
         donor.updateDynamicGameEventListener((listener, world) -> listeners.add(new BorrowedListener(listener.getListener())));
     }
 
@@ -255,17 +257,6 @@ public final class MobDriver implements BehaviorDriver {
     }
 
     InteractionResult interact(Player player, InteractionHand hand) {
-        var item = player.getItemInHand(hand);
-        boolean giveItem = donor instanceof Allay allay
-            && !(allay.isDancing() && item.is(ItemTags.DUPLICATES_ALLAYS));
-        boolean feed = donor instanceof Animal animal && animal.isFood(item);
-        boolean ownerCommand = donor instanceof TamableAnimal pet && item.isEmpty() && pet.isOwnedBy(player);
-        boolean tameWolf = donor instanceof Wolf wolf && !wolf.isTame() && item.is(Items.BONE);
-        boolean tameParrot = donor instanceof Parrot parrot && !parrot.isTame() && item.is(ItemTags.PARROT_FOOD);
-        if (!(giveItem || feed || ownerCommand || tameWolf || tameParrot)) return InteractionResult.PASS;
-        if (host instanceof TamableAnimal body && body.isTame() && donor instanceof TamableAnimal && !feed) {
-            return InteractionResult.PASS;
-        }
         donor.setPos(host.position());
         return withSource(() -> {
             syncHostInteractionState();
@@ -282,10 +273,15 @@ public final class MobDriver implements BehaviorDriver {
                         hostAnimal.setInLoveTime(animal.getInLoveTime());
                     }
                 }
+                finishHostInteractionState();
                 host.gameEvent(GameEvent.ENTITY_INTERACT, player);
             }
-            HostInteractionState.save(host, donor, mirroredOwner);
-            HostInteractionOffer.sync(host, donor, interactionFood);
+            HostInteractionState.save(host, donor, mirroredOwner, overlayId);
+            if (overlayId == null) HostInteractionOffer.sync(host, donor, interactionFood);
+            if (result instanceof InteractionResult.Success success
+                && success.swingSource() == InteractionResult.SUCCESS.swingSource()) {
+                return new InteractionResult.Success(InteractionResult.SUCCESS_SERVER.swingSource(), success.itemContext());
+            }
             return result;
         });
     }
@@ -315,10 +311,32 @@ public final class MobDriver implements BehaviorDriver {
         }
     }
 
+    LivingEntity attackTarget() {
+        return withSource(() -> OverlayTargets.attackTarget(host, donor));
+    }
+
+    void synchronizeAttackTarget(LivingEntity target) {
+        withSource(() -> {
+            OverlayTargets.synchronize(donor, target);
+            return null;
+        });
+    }
+
+    void followAttackTarget(LivingEntity target, Runnable tick) {
+        withSource(() -> {
+            pendingTarget = null;
+            targetChanged = false;
+            OverlayTargets.follow(donor, target, tick);
+            return null;
+        });
+    }
+
     private void applyHostEvents(ServerLevel level) {
-        LivingEntity brainTarget = hostBrainTarget();
-        if (!targetChanged && brainTarget != observedBrainTarget) hostTargetChanged(brainTarget);
-        observedBrainTarget = brainTarget;
+        if (overlayId == null || !EntityHosts.keepsNativeAi(host) && !OverlayTargets.configured(host)) {
+            LivingEntity brainTarget = hostBrainTarget();
+            if (!targetChanged && brainTarget != observedBrainTarget) hostTargetChanged(brainTarget);
+            observedBrainTarget = brainTarget;
+        }
         if (targetChanged) {
             LivingEntity target = pendingTarget;
             targetChanged = false;
@@ -360,14 +378,25 @@ public final class MobDriver implements BehaviorDriver {
     }
 
     public void tick() {
+        tick(null, null);
+    }
+
+    @Override
+    public void tickOverlay(OverlayMotion motion, OverlaySource settings) {
+        tick(motion, settings);
+    }
+
+    private void tick(OverlayMotion motion, OverlaySource settings) {
         ServerLevel level = (ServerLevel) host.level();
-        Vec3 start = host.position();
+        Vec3 start = motion == null ? host.position() : motion.startPosition;
         donor.setPos(start);
         for (var listener : listeners) listener.move(level);
         boolean projectileSteeringOnly = BehaviorDriver.projectileSteeringOnly(host);
-        if (!projectileSteeringOnly && (host instanceof Mob || donor.tickCount == 0)) donor.setDeltaMovement(host.getDeltaMovement());
+        if (!projectileSteeringOnly && (host instanceof Mob || donor.tickCount == 0)) {
+            donor.setDeltaMovement(motion == null ? host.getDeltaMovement() : motion.startVelocity);
+        }
         double donorVerticalSpeed = donor.getDeltaMovement().y;
-        donor.setOnGround(host.onGround());
+        donor.setOnGround(motion == null ? host.onGround() : motion.startOnGround);
         blockedDescent = 0.0;
         donor.setTicksFrozen(host.getTicksFrozen());
         donor.setAirSupply(host.getAirSupply());
@@ -387,12 +416,14 @@ public final class MobDriver implements BehaviorDriver {
             donor.commonTick();
             applyHostEvents(level);
             donor.tick();
+            if (closed || !host.isAlive()) return null;
             DriverCombat.flush(donor);
             finishHostInteractionState();
-            HostInteractionState.save(host, donor, mirroredOwner);
-            HostInteractionOffer.sync(host, donor, interactionFood);
+            HostInteractionState.save(host, donor, mirroredOwner, overlayId);
+            if (overlayId == null) HostInteractionOffer.sync(host, donor, interactionFood);
             return null;
         });
+        if (closed || !host.isAlive()) return;
         if (donor.isRemoved()) throw new IllegalStateException("AI source removed itself: " + donor.getRemovalReason());
         boolean playerControlled = host.getControllingPassenger() instanceof Player;
         if (!playerControlled && !host.isPassenger()) {
@@ -406,11 +437,26 @@ public final class MobDriver implements BehaviorDriver {
                 // Replay the blocked part of the descent so the host detects its own landing.
                 movement = movement.add(0.0, -blockedDescent, 0.0);
             }
-            BehaviorDriver.move(host, movement, projectileSteeringOnly);
-            if (!(host instanceof Projectile)) {
-                host.setDeltaMovement(donor.getDeltaMovement());
-                if (!(host instanceof LivingEntity)) host.setOnGround(donor.onGround());
+            if (settings != null) {
+                if (settings.movement()) motion.move(movement, donor.getDeltaMovement());
+            } else {
+                BehaviorDriver.move(host, movement, projectileSteeringOnly);
+                if (!(host instanceof Projectile)) {
+                    host.setDeltaMovement(donor.getDeltaMovement());
+                    if (!(host instanceof LivingEntity)) host.setOnGround(donor.onGround());
+                }
             }
+        }
+        if (settings != null) {
+            if (!playerControlled && !projectileSteeringOnly && settings.facing()) {
+                motion.face(donor.getYRot(), donor.getXRot(), donor.getYHeadRot(), donor.yBodyRot);
+            }
+            if (donor.isAggressive()) motion.markAggressive();
+            DriverPresentation.emitOverlayCue(host, donor);
+            DriverBeam.sync(host, donor);
+            pendingBoneCues.clear();
+            if (!EntityHosts.keepsNativeAi(host)) syncLastAttack();
+            return;
         }
         if (!playerControlled && !projectileSteeringOnly) {
             host.setYRot(donor.getYRot());
@@ -430,11 +476,7 @@ public final class MobDriver implements BehaviorDriver {
             DriverBoneState.clear(host);
         }
         pendingBoneCues.clear();
-        if (host instanceof LivingEntity living && donor.getLastHurtMob() != null
-            && donor.getLastHurtMobTimestamp() != lastAttackTimestamp) {
-            living.setLastHurtMob(donor.getLastHurtMob());
-            lastAttackTimestamp = donor.getLastHurtMobTimestamp();
-        }
+        syncLastAttack();
         if (!(host instanceof Mob body)) {
             if (!(host instanceof Projectile)) host.setDeltaMovement(Vec3.ZERO);
             return;
@@ -447,6 +489,14 @@ public final class MobDriver implements BehaviorDriver {
             } finally {
                 projectingTarget = false;
             }
+        }
+    }
+
+    private void syncLastAttack() {
+        if (host instanceof LivingEntity living && donor.getLastHurtMob() != null
+            && donor.getLastHurtMobTimestamp() != lastAttackTimestamp) {
+            living.setLastHurtMob(donor.getLastHurtMob());
+            lastAttackTimestamp = donor.getLastHurtMobTimestamp();
         }
     }
 
@@ -472,12 +522,16 @@ public final class MobDriver implements BehaviorDriver {
     }
 
     static void entityLeaving(Entity entity) {
-        if (entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy()) HostInteractionState.release(entity);
+        if (entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy()) {
+            HostInteractionState.release(entity);
+            HostInteractionState.releaseOverlays(entity);
+        }
         if (entity instanceof TestSubject subject) subject.aiswap$releaseDriver();
-        else EntityHosts.release(entity);
+        EntityHosts.release(entity);
     }
 
     public static void clearAnimation(Entity host) {
+        DriverExplosionAnimation.syncFuse(host, 0.0F);
         HostInteractionOffer.clear(host);
         DriverBoneState.clear(host);
         DriverBeam.clear(host);
@@ -488,7 +542,11 @@ public final class MobDriver implements BehaviorDriver {
     public void close() {
         if (closed) return;
         closed = true;
-        clearAnimation(host);
+        if (overlayId == null) clearAnimation(host);
+        else {
+            if (donor instanceof net.minecraft.world.entity.monster.Creeper) DriverExplosionAnimation.syncFuse(host, 0.0F);
+            if (donor instanceof net.minecraft.world.entity.monster.Guardian) DriverBeam.clear(host);
+        }
         for (var listener : listeners) listener.remove();
         if (!ChunkUpdateCleanup.defer(this)) disposeDonor();
     }

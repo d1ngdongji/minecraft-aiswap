@@ -16,12 +16,17 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 final class SelectorTool {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(AISwap.MODID);
     static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AISwap.MODID);
-    static final java.util.function.Supplier<Item> TOOL = ITEMS.registerSimpleItem("ai_selector", properties -> properties.stacksTo(1));
+    static final java.util.function.Supplier<Item> TOOL = ITEMS.registerItem("ai_selector", SelectorItem::new);
 
     static void register(IEventBus bus) {
         ATTACHMENTS.register("object_ai", () -> EntityHosts.SOURCE);
         ATTACHMENTS.register("object_ai_started", () -> EntityHosts.AI_STARTED);
         ATTACHMENTS.register("random_ai", () -> RandomAI.SELECTION);
+        ATTACHMENTS.register("ai_overlays", () -> EntityHosts.OVERLAYS);
+        ATTACHMENTS.register("overlay_rule", () -> EntityHosts.OVERLAY_RULE);
+        ATTACHMENTS.register("overlay_target_authority", () -> EntityHosts.TARGET_AUTHORITY);
+        ATTACHMENTS.register("overlay_native", () -> EntityHosts.OVERLAY_NATIVE);
+        ATTACHMENTS.register("overlay_interactions", () -> HostInteractionState.OVERLAY_DATA);
         ATTACHMENTS.register("driver", () -> EntityHosts.STATE);
         ATTACHMENTS.register("driver_interaction", () -> HostInteractionState.DATA);
         ATTACHMENTS.register("driver_interaction_offer", () -> HostInteractionOffer.DATA);
@@ -29,6 +34,8 @@ final class SelectorTool {
         ATTACHMENTS.register("driver_presentation", () -> DriverPresentation.STATE);
         ATTACHMENTS.register("driver_bones", () -> DriverBoneState.STATE);
         ATTACHMENTS.register("guardian_beam", () -> DriverBeam.STATE);
+        ATTACHMENTS.register("explosion_local_start", () -> ExplosionAnimationData.LOCAL_START);
+        ATTACHMENTS.register("explosion_fuse", () -> ExplosionAnimationData.FUSE);
         ATTACHMENTS.register("driver_name", () -> DriverNameTag.SOURCE);
         ATTACHMENTS.register(bus);
         ITEMS.register(bus);

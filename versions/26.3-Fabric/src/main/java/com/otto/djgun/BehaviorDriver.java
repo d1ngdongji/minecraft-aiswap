@@ -16,6 +16,13 @@ public interface BehaviorDriver {
 
     void tick();
 
+    void tickOverlay(OverlayMotion motion, OverlaySource source);
+
+    static boolean moveOverlay(Entity host, Vec3 delta) {
+        move(host, delta);
+        return false;
+    }
+
     static boolean projectileSteeringOnly(Entity host) {
         return host instanceof AbstractHurtingProjectile && host.level() instanceof ServerLevel level
             && AISwapRules.projectileSteeringOnly(level.getGameRules());

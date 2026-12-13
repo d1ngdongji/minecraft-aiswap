@@ -16,14 +16,14 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.resources.Identifier;
 
 public final class AISwapRules {
-    private static final GameRule<Boolean> ANIMATION_REDIRECT = booleanRule("animation_redirect", false);
-    private static final GameRule<Boolean> MUTE_AI_AMBIENT_SOUNDS = booleanRule("mute_ai_ambient_sounds", false);
+    private static final GameRule<Boolean> ANIMATION_REDIRECT = booleanRule("animation_redirect", true);
+    private static final GameRule<Boolean> MUTE_AI_AMBIENT_SOUNDS = booleanRule("mute_ai_ambient_sounds", true);
     private static final GameRule<Boolean> SHOW_AI_NAMES = booleanRule("show_ai_names", false);
     private static final GameRule<Boolean> SHOW_AI_INTERRUPT_MESSAGES = booleanRule("show_ai_interrupt_messages", false);
     private static final GameRule<Integer> MINIMUM_ATTACK_DAMAGE = integerRule("minimum_attack_damage", 2048, 1);
-    private static final GameRule<Boolean> PROJECTILE_STEERING_ONLY = booleanRule("projectile_steering_only", false);
-    private static final GameRule<Integer> PROJECTILE_AI_SECONDS = integerRule("projectile_ai_seconds", Integer.MAX_VALUE, 5);
-    private static final GameRule<Integer> DROPPED_ITEM_AI_SECONDS = integerRule("dropped_item_ai_seconds", Integer.MAX_VALUE, 5);
+    private static final GameRule<Boolean> PROJECTILE_STEERING_ONLY = booleanRule("projectile_steering_only", true);
+    private static final GameRule<Integer> PROJECTILE_AI_SECONDS = integerRule("projectile_ai_seconds", Integer.MAX_VALUE, 10);
+    private static final GameRule<Integer> DROPPED_ITEM_AI_SECONDS = integerRule("dropped_item_ai_seconds", Integer.MAX_VALUE, 10);
     private static final GameRule<Boolean> SKIP_SPAWNED_OBJECT_AI = booleanRule("skip_spawned_object_ai", true);
     private static final GameRule<Integer> RANDOM_MODE = integerRule("random_mode", 2, 0);
     private static final GameRule<Integer> REROLL_DAYS = integerRule("reroll_days", Integer.MAX_VALUE, 0);
@@ -140,7 +140,8 @@ public final class AISwapRules {
             .then(integerCommand("randomAggroChance", "percent", RANDOM_AGGRO_CHANCE))
             .then(RandomAIRestrictions.blacklistCommand(RandomAIRestrictions.Blacklist.ENTITY))
             .then(RandomAIRestrictions.blacklistCommand(RandomAIRestrictions.Blacklist.AI))
-            .then(RandomAIRestrictions.overrideCommand());
+            .then(RandomAIRestrictions.overrideCommand())
+            .then(OverlayRules.command());
     }
 
     private static GameRule<Boolean> booleanRule(String id, boolean defaultValue) {

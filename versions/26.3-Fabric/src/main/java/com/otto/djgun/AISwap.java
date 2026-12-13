@@ -17,8 +17,9 @@ public final class AISwap implements ModInitializer {
         SelectorTool.register();
         TestMenu.registerCommands();
         AISwapRules.register();
-        // Register the synchronized attachment before any players begin tracking entities.
+        // Register the synchronized attachments before any players begin tracking entities.
         DriverNameTag.SOURCE.identifier();
+        ExplosionAnimationData.registerNetworking();
         ServerLifecycleEvents.SERVER_STARTING.register(ChunkDiagnostics::starting);
         ServerTickEvents.START_SERVER_TICK.register(ChunkDiagnostics::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(ChunkDiagnostics::stopped);

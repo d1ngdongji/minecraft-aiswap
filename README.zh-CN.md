@@ -12,27 +12,62 @@
 
 创造模式的「工具与实用物品」中可找到 **AI 选择器**，也可以用 `/give @s aiswap:ai_selector` 获取。手持选择器右键实体即可打开菜单。
 
+右键空处可打开附近实体列表。点击「搜索与分类」，输入原版中文名、英文名或部分注册 ID 后点分类进行搜索；留空则浏览整个分类。切换「替换 AI」和「叠加 AI」会保留筛选条件。
+
+在附近列表或实体菜单点击「世界规则」，也可直接输入 `/aiswap settings`。开关点击即生效，数值可编辑保存或恢复默认。黑名单、覆盖和批量叠加规则也在这里。世界规则影响所有维度，不仅是当前实体。
+
 准星对准 24 格内的实体，输入 `/aiswap` 打开 AI 菜单。输入 `/aiswap nearby` 可按距离、编号和坐标选中个体。单人世界房主和有游戏管理员权限的服务器玩家可使用。
 
-NeoForge 26.1.2 和 Fabric 26.3 版也支持控制台／RCON 通过 UUID 操作命令所在维度中已加载的实体；玩家命令仍受距离与视线检查。手动指定三叉戟 AI 时，需要同维度内存活且可返回的目标。管理员可用 `/aiswap selftest <实体UUID>` 同步运行最多 60 次借用 AI 并报告位移；此命令不执行实际实体转换测试。
+所有支持的版本都可在服务器控制台或 RCON 输入 `aiswap` 查看用法、`aiswap rule` 管理规则、`aiswap apply <实体UUID> <来源ID|restore>` 为当前命令维度中已加载的实体更换或恢复 AI。服务器无人在线时也可执行。交互菜单在游戏内打开，玩家选择实体时仍检查距离和视线。手动指定三叉戟 AI 时，需要同维度内存活且可返回的目标。
+
+NeoForge 26.1.2 和 Fabric 26.3 的管理员还可用 `/aiswap selftest <实体UUID>` 同步运行最多 60 次借用 AI 并报告生物位移。
 
 菜单按注册名排序并分页。生物和非生物实体均可作宿主，玩家和多部件实体的子部件除外。掉落物、展示实体等难以直接点选的对象可从附近列表选择。AI 来源包含当前版本支持的生物，以及四种可移植的非生物导航行为：潜影贝导弹追踪附近活体、末影之眼向要塞导航、经验球靠近玩家、三叉戟模拟忠诚回航（向原主人返回，没有主人时向设置 AI 的玩家返回）。这些导航行为控制移动；宿主自身的拾取、碰撞、引信和消失规则继续生效。悬停按钮可查看来源 ID。选择后可以直接观察行为，再次打开同一个体的菜单即可切换或恢复原生 AI。选择宿主自己的物种也会恢复原生 AI。命令按钮和手动输入共用同一条路径，例如 `/aiswap apply <目标UUID> minecraft:bat`。具有 NoAI 标记的个体需要先启用 AI。
+
+## 叠加多个 AI 来源
+
+准星对准实体后输入 `/aiswap overlay`，也可以在 AI 选择器里点「叠加 AI」。所有已添加来源同时运行，宿主合成它们的移动和朝向，各来源按自己的条件发动攻击。移动、朝向默认开启，可以逐个来源独立关闭。来源和开关随实体保存。
+
+- `/aiswap overlay add <实体UUID> <来源ID> [移动] [朝向]` 添加来源，两个可选开关接受 `true` 或 `false`。
+- `/aiswap overlay movement <实体UUID> <来源ID> <true|false>` 和 `/aiswap overlay facing <实体UUID> <来源ID> <true|false>` 分别修改移动和朝向。
+- `/aiswap overlay list <实体UUID>` 查看已添加的来源。用 `/aiswap overlay remove <实体UUID> <来源ID>` 移除单个来源，用 `/aiswap overlay clear <实体UUID>` 恢复原生 AI。
+- 如需保留宿主当时的目标和记忆，先在叠加界面开启「保留原生 AI」，再添加来源。原生 AI 的移动和朝向可分别开关。例如 `/aiswap overlay native <实体UUID> true false true` 会运行原生 AI 并让它参与朝向，移动交给叠加来源。保留原生 AI 默认关闭。
+
+添加第一个叠加来源会结束原有的单源替换。应用单源替换会结束叠加。完整的来源模型姿态和手持物投影适用于单源替换。
+
+### 按实体类别设置叠加
+
+`/aiswap rule overlay add <匹配条件> <来源ID> [移动] [朝向]` 为一类实体添加来源。同一条件可以重复添加不同来源。再次添加同一来源会更新其开关。
+
+- `/aiswap rule overlay add minecraft:cow minecraft:zombie` 为牛添加僵尸 AI。
+- `/aiswap rule overlay add category:monster minecraft:bat` 为原版 `monster` 类别添加蝙蝠 AI。
+- `/aiswap rule overlay add "minecraft:zomb*" minecraft:blaze false true` 用双引号包住 ID 通配符。也可用 `*mob` 匹配所有生物，或用 `*` 匹配所有可选宿主。
+
+精确类型优先，其次是 ID 通配符、实体类别、`*mob` 和 `*`。通配符中固定字符较多的优先，同长度按名称排序。规则随世界保存，适用于已加载和以后加载的实体，随机模式关闭时也生效。单个实体的手动配置优先，可用 `/aiswap overlay inherit <实体UUID>` 恢复继承。
+
+用 `/aiswap rule overlay list` 查看规则。用 `/aiswap rule overlay remove <匹配条件> [来源ID]` 移除指定来源，省略来源会移除整条规则。
+
+用 `/aiswap rule overlay native <匹配条件> <true|false> [原生移动] [原生朝向]` 设置规则的原生 AI。例如 `/aiswap rule overlay native category:monster true false true` 保留怪物的原生 AI 和朝向，关闭原生移动。可在添加来源前先配置，首次应用时就能保留宿主当前的目标和记忆。单实体的原生 AI 设置优先，用 `/aiswap overlay native inherit <实体UUID>` 恢复继承规则的原生设置。
+
+在来源详情选择「设为目标权威」，或执行 `/aiswap overlay target <实体UUID> <来源ID|native|none|inherit>`。批量规则对应 `/aiswap rule overlay target <匹配条件> <来源ID|native|none>`。每组只有一个目标权威，重新选择会替换前一个。`native` 使用已启用的原生 AI，`none` 恢复各自选目标，`inherit` 让单实体重新采用规则。权威失去目标时，跟随者清空同步目标。攻击时机、射程等仍由各 AI 判断。
+
+## 借用行为
 
 当 AI 来源是生物时，服务端用所选物种的实例运行原生 AI。宿主跟随它移动、转向和选择目标。近战出手会触发宿主能播放的攻击动画，例如装上僵尸 AI 的铁傀儡会在挥击时抬起双臂。攻击只结算一次。投射物和直接伤害会关联到可见宿主。
 
 客户端按宿主模型展示来源的动作，包括持弓蓄力、使用物品、潜行、休息和部分物种的专属姿态。展示用的手持物独立于宿主的实际装备。守卫者蓄力时，光束从宿主连到攻击目标。缺少对应肢体的宿主会用粒子或声音表现部分动作，模组自定义动画需要相应模型支持。
 
-默认使用动作映射。例如，装上马 AI 的绵羊会在进食时低头咀嚼，装上恶魂 AI 的山羊会在蓄力时低头。运行 `/aiswap rule animationRedirect true` 可优先使用自动骨骼映射。客户端根据模型部件的层级和名称匹配骨骼，当前动作找不到兼容骨骼时继续使用动作映射。运行 `/aiswap rule animationRedirect false` 可返回默认模式，`/aiswap rule` 可查询设置。设置随世界保存并适用于所有维度。
+默认优先使用自动骨骼映射。客户端根据模型部件的层级和名称匹配骨骼，当前动作找不到兼容骨骼时继续使用动作映射。运行 `/aiswap rule animationRedirect false` 可改为仅使用动作映射，设为 `true` 可重新开启自动骨骼映射。`/aiswap rule` 可查询设置。设置随世界保存并适用于所有维度。
 
-运行 `/aiswap rule muteAiAmbientSounds true` 可关闭 AI 来源平时随机发出的环境叫声。宿主的声音和 AI 动作音效（例如苦力怕的引信声）照常播放。默认 `false`，可省略参数查询。设置即时生效并随世界保存。
+运行 `/aiswap rule muteAiAmbientSounds true` 可关闭 AI 来源平时随机发出的环境叫声。宿主的声音和 AI 动作音效（例如苦力怕的引信声）照常播放。默认 `true`，设为 `false` 可恢复环境叫声，可省略参数查询。设置即时生效并随世界保存。
 
 运行 `/aiswap rule showAiNames true` 可在实体头顶显示借用的 AI 名称，设为 `false` 可隐藏。AI 运行中止的聊天提醒默认关闭，可用 `/aiswap rule showAiInterruptMessages true` 重新开启。两个选项都随世界保存。
 
 `/aiswap rule minimumAttackDamage <0–2048>` 设置借用 AI 读取的攻击伤害属性下限，默认 `1`。宿主缺少该属性时按 `0` 计算，设为 `0` 可让借用 AI 读到 `0`。省略数值可查询。设置即时生效并随世界保存。
 
-运行 `/aiswap rule projectileSteeringOnly true` 后，火球、凋灵之首、风弹等投射物会随 AI 逐步转向，速度大小、碰撞和反弹仍由投射物自身处理。AI 没有提供移动方向时，投射物沿当前方向继续飞。默认 `false`，此时 AI 可覆盖投射物速度。可用 `/aiswap rule projectileSteeringOnly` 查询，设置即时生效并随世界保存。
+运行 `/aiswap rule projectileSteeringOnly true` 后，火球、凋灵之首、风弹等投射物会随 AI 逐步转向，速度大小、碰撞和反弹仍由投射物自身处理。AI 没有提供移动方向时，投射物沿当前方向继续飞。默认 `true`，设为 `false` 后 AI 可覆盖投射物速度。可用 `/aiswap rule projectileSteeringOnly` 查询，设置即时生效并随世界保存。
 
-`/aiswap rule projectileAiSeconds <秒数>` 设置投掷物（含末影之眼）的 AI 时限，`/aiswap rule droppedItemAiSeconds <秒数>` 设置掉落物的 AI 时限。两项默认均为 5 秒，设为 `0` 可关闭对应时限，省略秒数可查询。手动和自动分配的 AI 都受时限约束，从借用 AI 起按每秒 20 游戏刻计时，更换 AI 来源和重新加载区块不会重置计时。到期后实体恢复原版行为，重洗不会再次给它分配 AI，仍可手动重新分配。
+`/aiswap rule projectileAiSeconds <秒数>` 设置投掷物（含末影之眼）的 AI 时限，`/aiswap rule droppedItemAiSeconds <秒数>` 设置掉落物的 AI 时限。两项默认均为 10 秒，设为 `0` 可关闭对应时限，省略秒数可查询。手动和自动分配的 AI 都受时限约束，从借用 AI 起按每秒 20 游戏刻计时，更换 AI 来源和重新加载区块不会重置计时。到期后实体恢复原版行为，重洗不会再次给它分配 AI，仍可手动重新分配。
 
 `/aiswap rule skipSpawnedObjectAI <true|false>` 独立控制新实体的自动分配，默认开启。开启时，投掷物或掉落物用借来的 AI 产生新的投掷物或掉落物，新实体跳过自动分配，防止反复增殖。关闭时，之后生成的实体按随机模式及其规则参与分配。两项 AI 时限均设为 `0` 时也可使用此开关。
 

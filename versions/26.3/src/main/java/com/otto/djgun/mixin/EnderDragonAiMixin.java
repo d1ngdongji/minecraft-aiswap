@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.otto.djgun.TestSubject;
+import com.otto.djgun.NativeOverlayTick;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance;
@@ -21,6 +22,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EnderDragon.class)
 abstract class EnderDragonAiMixin {
+    @Inject(method = "aiStep", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/boss/enderdragon/EnderDragon;applyEffectsFromBlocks()V"))
+    private void aiswap$finishOverlayBeforeMovingParts(CallbackInfo callback) {
+        NativeOverlayTick.finishDragonMovement((EnderDragon) (Object) this);
+    }
+
     @Inject(method = "aiStep", at = @At("HEAD"))
     private void aiswap$tickBorrowedAi(CallbackInfo callback, @Share("borrowedAi") LocalBooleanRef borrowedAi) {
         EnderDragon dragon = (EnderDragon) (Object) this;

@@ -2,6 +2,7 @@ package com.otto.djgun.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.otto.djgun.EntityHosts;
 import com.otto.djgun.HostEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -17,7 +18,7 @@ abstract class HostInteractionMixin {
     @WrapOperation(method = "touch", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/entity/Entity;playerTouch(Lnet/minecraft/world/entity/player/Player;)V"))
     private void aiswap$playerTouch(Entity host, Player player, Operation<Void> original) {
-        if (!(host instanceof Mob)) {
+        if (!(host instanceof Mob) || EntityHosts.keepsNativeAi(host)) {
             original.call(host, player);
             HostEvents.playerTouch(host, player);
         } else if (!HostEvents.playerTouch(host, player)) {

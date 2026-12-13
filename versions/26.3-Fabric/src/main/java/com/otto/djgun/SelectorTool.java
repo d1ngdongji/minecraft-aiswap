@@ -36,7 +36,7 @@ final class SelectorTool {
     private static Item registerItem() {
         Identifier id = Identifier.fromNamespaceAndPath(AISwap.MODID, "ai_selector");
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
-        Item item = new Item(new Item.Properties().setId(key).stacksTo(1));
+        Item item = new SelectorItem(new Item.Properties().setId(key));
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 }

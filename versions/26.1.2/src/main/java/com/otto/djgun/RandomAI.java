@@ -38,12 +38,14 @@ final class RandomAI {
 
     private Set<Entity> joining = new LinkedHashSet<>();
     private boolean refreshLoaded;
+    private boolean checkedInitialOverlayRules;
     private RandomAssignments<Identifier> assignments;
 
     static void entityJoining(EntityJoinLevelEvent event) {
         var entity = event.getEntity();
         if (event.getLevel() instanceof ServerLevel level && EntityHosts.selectable(entity)
-            && (AISwapRules.randomMode(level.getGameRules()) != RandomMode.OFF || isAutomatic(entity))) {
+            && (AISwapRules.randomMode(level.getGameRules()) != RandomMode.OFF || isAutomatic(entity)
+                || EntityHosts.overlayRuleAssignment(entity) != null || OverlayRules.load(level.getServer()).hasRules())) {
             forServer(level.getServer()).joining.add(entity);
         }
     }
@@ -79,7 +81,11 @@ final class RandomAI {
             if (days > 0) checkScheduledReroll(overworld, days);
         }
 
-        var randomAI = SERVERS.get(server);
+        var randomAI = overworld == null ? SERVERS.get(server) : forServer(server);
+        if (overworld != null && !randomAI.checkedInitialOverlayRules) {
+            randomAI.checkedInitialOverlayRules = true;
+            if (OverlayRules.load(server).hasRules()) randomAI.refreshLoaded = true;
+        }
         if (randomAI != null && (randomAI.refreshLoaded || !randomAI.joining.isEmpty())) {
             randomAI.update(server);
         }
@@ -99,6 +105,18 @@ final class RandomAI {
 
     static void suppressAutomatic(Entity entity) {
         entity.setData(SELECTION, "");
+    }
+
+    static boolean isSuppressed(Entity entity) {
+        return entity.hasData(SELECTION) && entity.getData(SELECTION).isEmpty();
+    }
+
+    static void clearSelection(Entity entity) {
+        if (entity.hasData(SELECTION)) entity.removeData(SELECTION);
+    }
+
+    static void queue(Entity entity, MinecraftServer server) {
+        forServer(server).joining.add(entity);
     }
 
     static boolean isAutomatic(Entity entity) {
@@ -167,12 +185,18 @@ final class RandomAI {
             }
             ChunkDiagnostics.assignmentsRefreshed(server, settings.mode().commandName(), pending.size());
         }
-        for (var entity : pending) updateEntity(entity, settings, currentAssignments);
+        var overlayRules = OverlayRules.load(server);
+        for (var entity : pending) updateEntity(entity, settings, currentAssignments, overlayRules);
     }
 
     private void updateEntity(Entity entity, RandomSettings settings,
-                              RandomAssignments<Identifier> currentAssignments) {
+                              RandomAssignments<Identifier> currentAssignments, OverlayRules overlayRules) {
         if (!EntityHosts.selectable(entity) || EntityHosts.expireAI(entity)) return;
+        if (overlayRules.reconcile(entity)) {
+            if (isAutomatic(entity)) clearSelection(entity);
+            return;
+        }
+        if (EntityHosts.hasOverlays(entity)) return;
         var recorded = entity.hasData(SELECTION) ? entity.getData(SELECTION) : null;
         var current = EntityHosts.current(entity);
         if ("".equals(recorded) || (recorded == null && current != null)) return;

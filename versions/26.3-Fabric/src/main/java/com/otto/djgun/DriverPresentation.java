@@ -40,10 +40,7 @@ public final class DriverPresentation {
 
     static void sync(Entity host, Mob donor) {
         var action = DriverVisualData.classify(donor);
-        if ((action.dancing() || action.charging()) && host.level() instanceof ServerLevel level
-            && (level.getGameTime() + host.getId()) % 10 == 0) {
-            emitCue(level, host, donor, action);
-        }
+        emitCue(host, donor, action);
         if (!(host instanceof LivingEntity living)) return;
         State previous = host.hasAttached(STATE) ? host.getAttached(STATE) : State.empty();
         long now = host.level().getGameTime();
@@ -67,6 +64,17 @@ public final class DriverPresentation {
         State current = new State(data, flags, host instanceof Creeper ? action.swelling() : -1.0F,
             changedAt, sitChangedAt, mainProp, offProp, use, hand, started);
         if (!current.sameAs(previous)) host.setAttached(STATE, current.copyItems());
+    }
+
+    static void emitOverlayCue(Entity host, Mob donor) {
+        emitCue(host, donor, DriverVisualData.classify(donor));
+    }
+
+    private static void emitCue(Entity host, Mob donor, DriverVisualData.Action action) {
+        if ((action.dancing() || action.charging()) && host.level() instanceof ServerLevel level
+            && (level.getGameTime() + host.getId()) % 10 == 0) {
+            emitCue(level, host, donor, action);
+        }
     }
 
     private static void emitCue(ServerLevel level, Entity host, Mob donor, DriverVisualData.Action action) {

@@ -11,6 +11,7 @@ public class AISwap {
     public AISwap(IEventBus modBus) {
         AISwapRules.register(modBus);
         SelectorTool.register(modBus);
+        modBus.addListener(ExplosionAnimationData::registerNetworking);
         ChunkDiagnostics.registerReport();
         NeoForge.EVENT_BUS.addListener(ChunkDiagnostics::starting);
         NeoForge.EVENT_BUS.addListener(ChunkDiagnostics::tick);

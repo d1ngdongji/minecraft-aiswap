@@ -16,22 +16,33 @@ public interface BehaviorDriver {
 
     void tick();
 
+    void tickOverlay(OverlayMotion motion, OverlaySource source);
+
+    static boolean moveOverlay(Entity host, Vec3 delta) {
+        return move(host, delta);
+    }
+
+    interface Gliding {
+        boolean aiswap$travelIfGliding();
+    }
+
     static boolean projectileSteeringOnly(Entity host) {
         return host instanceof AbstractHurtingProjectile && host.level() instanceof ServerLevel level
             && AISwapRules.projectileSteeringOnly(level.getGameRules());
     }
 
-    static void move(Entity host, Vec3 delta) {
-        move(host, delta, projectileSteeringOnly(host));
+    static boolean move(Entity host, Vec3 delta) {
+        return move(host, delta, projectileSteeringOnly(host));
     }
 
-    static void move(Entity host, Vec3 delta, boolean projectileSteeringOnly) {
+    /** Returns true when the host used its native glide and owns the resulting velocity. */
+    static boolean move(Entity host, Vec3 delta, boolean projectileSteeringOnly) {
         if (host instanceof Projectile) {
             // Let the next vanilla tick move the projectile and resolve its impacts.
             if (!(host instanceof AbstractArrow arrow) || !((ArrowFlightAccess) arrow).aiswap$isInGround()) {
                 host.setDeltaMovement(projectileSteeringOnly ? steer(host.getDeltaMovement(), delta) : delta);
             }
-            return;
+            return false;
         }
         // Wall decorations interpret an external move as a request to break and drop.
         if (host instanceof net.minecraft.world.entity.decoration.BlockAttachedEntity) {
@@ -41,8 +52,10 @@ public interface BehaviorDriver {
                 || living.hasEffect(MobEffects.LEVITATION) || living.onClimbable())) {
                 living.resetFallDistance();
             }
+            if (host instanceof Gliding gliding && gliding.aiswap$travelIfGliding()) return true;
             host.move(net.minecraft.world.entity.MoverType.SELF, delta);
         }
+        return false;
     }
 
     private static Vec3 steer(Vec3 velocity, Vec3 movement) {

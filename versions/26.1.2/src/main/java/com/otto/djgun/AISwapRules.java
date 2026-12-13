@@ -23,14 +23,14 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class AISwapRules {
     private static final DeferredRegister<GameRule<?>> RULES = DeferredRegister.create(Registries.GAME_RULE, AISwap.MODID);
-    private static final Supplier<GameRule<Boolean>> ANIMATION_REDIRECT = registerBoolean("animation_redirect");
-    private static final Supplier<GameRule<Boolean>> MUTE_AI_AMBIENT_SOUNDS = registerBoolean("mute_ai_ambient_sounds");
+    private static final Supplier<GameRule<Boolean>> ANIMATION_REDIRECT = registerBoolean("animation_redirect", true);
+    private static final Supplier<GameRule<Boolean>> MUTE_AI_AMBIENT_SOUNDS = registerBoolean("mute_ai_ambient_sounds", true);
     private static final Supplier<GameRule<Boolean>> SHOW_AI_NAMES = registerBoolean("show_ai_names");
     private static final Supplier<GameRule<Boolean>> SHOW_AI_INTERRUPT_MESSAGES = registerBoolean("show_ai_interrupt_messages");
     private static final Supplier<GameRule<Integer>> MINIMUM_ATTACK_DAMAGE = registerInteger("minimum_attack_damage", 2048, 1);
-    private static final Supplier<GameRule<Boolean>> PROJECTILE_STEERING_ONLY = registerBoolean("projectile_steering_only");
-    private static final Supplier<GameRule<Integer>> PROJECTILE_AI_SECONDS = registerInteger("projectile_ai_seconds", Integer.MAX_VALUE, 5);
-    private static final Supplier<GameRule<Integer>> DROPPED_ITEM_AI_SECONDS = registerInteger("dropped_item_ai_seconds", Integer.MAX_VALUE, 5);
+    private static final Supplier<GameRule<Boolean>> PROJECTILE_STEERING_ONLY = registerBoolean("projectile_steering_only", true);
+    private static final Supplier<GameRule<Integer>> PROJECTILE_AI_SECONDS = registerInteger("projectile_ai_seconds", Integer.MAX_VALUE, 10);
+    private static final Supplier<GameRule<Integer>> DROPPED_ITEM_AI_SECONDS = registerInteger("dropped_item_ai_seconds", Integer.MAX_VALUE, 10);
     private static final Supplier<GameRule<Boolean>> SKIP_SPAWNED_OBJECT_AI = registerBoolean("skip_spawned_object_ai", true);
     private static final Supplier<GameRule<Integer>> RANDOM_MODE = registerInteger("random_mode", 2);
     private static final Supplier<GameRule<Integer>> REROLL_DAYS = registerInteger("reroll_days", Integer.MAX_VALUE);
@@ -145,7 +145,8 @@ public final class AISwapRules {
             .then(integerCommand("randomAggroChance", "percent", RANDOM_AGGRO_CHANCE))
             .then(RandomAIRestrictions.blacklistCommand(RandomAIRestrictions.Blacklist.ENTITY))
             .then(RandomAIRestrictions.blacklistCommand(RandomAIRestrictions.Blacklist.AI))
-            .then(RandomAIRestrictions.overrideCommand());
+            .then(RandomAIRestrictions.overrideCommand())
+            .then(OverlayRules.command());
     }
 
     private static Supplier<GameRule<Boolean>> registerBoolean(String id) {

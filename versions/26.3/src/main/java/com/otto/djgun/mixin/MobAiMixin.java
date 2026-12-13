@@ -4,6 +4,8 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.otto.djgun.AISwapRules;
 import com.otto.djgun.BehaviorDriver;
 import com.otto.djgun.HostMovement;
+import com.otto.djgun.EntityHosts;
+import com.otto.djgun.OverlayTargets;
 import com.otto.djgun.HostEvents;
 import com.otto.djgun.MobDriver;
 import com.otto.djgun.RandomAggro;
@@ -54,20 +56,24 @@ public abstract class MobAiMixin implements TestSubject, RandomAggro.SaveAccess 
     public void aiswap$apply(EntityType<?> profile) {
         if (aiswap$profile == profile) return;
         Mob mob = (Mob) (Object) this;
-        if (aiswap$randomAggro != null) aiswap$randomAggro.clear(mob);
         if (aiswap$profile != null) HostEvents.releaseInteractions(mob);
         aiswap$releaseDriver();
         aiswap$profile = null;
+        aiswap$resetBodyAi();
+        aiswap$profile = profile;
+        if (profile == null) HostMovement.restorePrediction(mob);
+    }
 
+    @Override
+    public void aiswap$resetBodyAi() {
+        Mob mob = (Mob) (Object) this;
+        if (aiswap$randomAggro != null) aiswap$randomAggro.clear(mob);
         aiswap$stop(goalSelector);
         aiswap$stop(targetSelector);
         mob.getNavigation().stop();
         mob.setTarget(null);
         mob.setAggressive(false);
         if (mob instanceof Creeper creeper) creeper.setSwellDir(-1);
-
-        aiswap$profile = profile;
-        if (profile == null) HostMovement.restorePrediction(mob);
     }
 
     @Override
@@ -85,14 +91,21 @@ public abstract class MobAiMixin implements TestSubject, RandomAggro.SaveAccess 
 
     @Override
     public boolean aiswap$tickDriver() {
-        if (aiswap$profile == null) return false;
         Mob mob = (Mob) (Object) this;
+        boolean overlay = EntityHosts.hasOverlays(mob);
+        if (aiswap$profile == null && !overlay) return false;
         if (!(mob.level() instanceof ServerLevel level)) return false;
         if (mob.isNoAi() || !mob.isAlive()) {
             aiswap$releaseDriver();
+            if (overlay) EntityHosts.release(mob);
             MobDriver.clearAnimation(mob);
             HostMovement.restorePrediction(mob);
             return false;
+        }
+        if (overlay) {
+            if (EntityHosts.keepsNativeAi(mob) || !EntityHosts.tickMobOverlay(mob)) return false;
+            if (mob.is(EntityTypeTags.BURN_IN_DAYLIGHT)) burnUndead();
+            return true;
         }
         try {
             BehaviorDriver driver = aiswap$driver();
@@ -120,17 +133,22 @@ public abstract class MobAiMixin implements TestSubject, RandomAggro.SaveAccess 
         }
     }
 
+    @Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
+    private void aiswap$keepAuthoritativeTarget(LivingEntity target, CallbackInfo callback) {
+        if (OverlayTargets.follows((Mob) (Object) this)) callback.cancel();
+    }
+
     @Inject(method = "setTarget", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/Mob;target:Lnet/minecraft/world/entity/LivingEntity;", shift = At.Shift.AFTER))
     private void aiswap$receiveTarget(LivingEntity target, CallbackInfo callback) {
         Mob mob = (Mob) (Object) this;
-        HostEvents.targetChanged(mob, mob.getTargetUnchecked());
+        if (!EntityHosts.keepsNativeAi(mob)) HostEvents.targetChanged(mob, mob.getTargetUnchecked());
     }
 
     @Inject(method = "serverAiStep", at = @At("HEAD"))
     private void aiswap$applyRandomAggro(CallbackInfo callback) {
         Mob mob = (Mob) (Object) this;
         Entity host = MobDriver.hostFor(mob);
-        if (host != null || aiswap$profile == null) {
+        if (host != null || aiswap$profile == null && (!EntityHosts.hasOverlays(mob) || EntityHosts.keepsNativeAi(mob))) {
             aiswap$randomAggro = RandomAggro.tick(mob, host == null ? mob : host, aiswap$randomAggro);
         }
     }

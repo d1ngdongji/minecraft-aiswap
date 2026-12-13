@@ -9,6 +9,7 @@ public interface TestSubject {
     EntityType<?> aiswap$current();
     void aiswap$apply(EntityType<?> type);
     BehaviorDriver aiswap$driver();
+    void aiswap$resetBodyAi();
     InteractionResult aiswap$interact(Player player, InteractionHand hand);
     boolean aiswap$tickDriver();
     void aiswap$releaseDriver();
