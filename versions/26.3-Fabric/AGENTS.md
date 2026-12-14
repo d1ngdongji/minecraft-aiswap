@@ -1,1 +1,1 @@
-Fabric 模组版本暂时固定。只有用户明确要求修改版本号时，才可调整 `gradle.properties` 中的 `mod_version`；同步上游或修复问题时不得自动升级，也不得追加版本后缀。
+Fabric 模组版本跟随 NeoForge 原作者的对应版本，以 `versions/26.3/gradle.properties` 中的 `mod_version` 为准。同步上游时同步更新 Fabric 的 `mod_version` 和文档中的产物名称，不自行追加版本后缀或为本地修复单独升级版本号。

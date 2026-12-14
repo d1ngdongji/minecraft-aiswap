@@ -130,7 +130,7 @@ From the repository root, build with JDK 25.
 (cd versions/26.3-Fabric && ./gradlew build)
 ```
 
-In Windows Command Prompt or PowerShell, enter the version directory and run `.\gradlew.bat build`. Each project writes `aiswap-<loader>-<minecraft>-<mod-version>.jar` to its own `build/libs/` directory. The Fabric artifact is `aiswap-fabric-26.3-1.3.2.jar`. Run `./gradlew runClient` or `./gradlew runServer` from the version directory for development.
+In Windows Command Prompt or PowerShell, enter the version directory and run `.\gradlew.bat build`. Each project writes `aiswap-<loader>-<minecraft>-<mod-version>.jar` to its own `build/libs/` directory. The Fabric artifact is `aiswap-fabric-26.3-1.4.0.jar`. Run `./gradlew runClient` or `./gradlew runServer` from the version directory for development.
 
 Each project under `versions/` has its own Gradle wrapper, loader configuration, source code, and mixins. All three builds compile the random assignment policy in `common/src/main/java` and include the translations in `common/src/main/resources`. The version projects provide registry IDs, generate seeded rolls, and handle saved data. GitHub Actions builds and uploads a separate JAR for each version and loader.
 

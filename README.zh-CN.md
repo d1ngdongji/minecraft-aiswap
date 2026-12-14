@@ -114,7 +114,7 @@ AI 来源随宿主存档，区块重新加载后会重新创建运行中的 AI�
 (cd versions/26.3-Fabric && ./gradlew build)
 ```
 
-在 Windows 命令提示符或 PowerShell 中，可进入对应版本目录后执行 `.\gradlew.bat build`。每个工程会在自己的 `build/libs/` 下生成 `aiswap-<加载器>-<Minecraft 版本>-<Mod 版本>.jar`，Fabric 版产物为 `aiswap-fabric-26.3-1.3.2.jar`。开发时也可在版本目录内执行 `./gradlew runClient` 或 `./gradlew runServer`。
+在 Windows 命令提示符或 PowerShell 中，可进入对应版本目录后执行 `.\gradlew.bat build`。每个工程会在自己的 `build/libs/` 下生成 `aiswap-<加载器>-<Minecraft 版本>-<Mod 版本>.jar`，Fabric 版产物为 `aiswap-fabric-26.3-1.4.0.jar`。开发时也可在版本目录内执行 `./gradlew runClient` 或 `./gradlew runServer`。
 
 `versions/` 下的每个工程各自维护 Gradle Wrapper、加载器配置、版本源码和 Mixin。三个工程共同编译 `common/src/main/java` 中的随机分配逻辑，并打包 `common/src/main/resources` 中的语言文件。注册表 ID、按种子抽取及存档读写由版本工程负责。GitHub Actions 会为每个版本与加载器组合单独构建并上传 JAR。
 
